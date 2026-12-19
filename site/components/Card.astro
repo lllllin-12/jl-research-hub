@@ -4,13 +4,13 @@ const { e } = Astro.props;
 const chain = industryChain(industries, e.industry);
 ---
 <article class="card">
-  <div>
+  <div class="tags">
     {chain.map((i) => <a class="chip ind" href={u(`industries/${i.id}/`)}>{i.name}</a>)}
     {e.themes.map((t) => <a class="chip theme" href={tagUrl('themes', t)}>{t}</a>)}
   </div>
   <h3><a href={explainerUrl(e)}>{e.short_title ?? e.title}</a></h3>
   <p class="sum">{e.summary}</p>
-  <div>{e.topics.slice(0, 6).map((t) => <a class="chip" href={tagUrl('topics', t)}>{t}</a>)}</div>
+  <div class="tags">{e.topics.slice(0, 6).map((t) => <a class="chip" href={tagUrl('topics', t)}>{t}</a>)}</div>
   <div class="meta">
     <span>發布 {e.published}</span>
     {e.updated && e.updated !== e.published && <span>更新 {e.updated}</span>}

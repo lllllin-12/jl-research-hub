@@ -54,7 +54,7 @@ const data = {
     const panel = document.getElementById('panel');
     const indSel = document.getElementById('ind');
     const graphOpts = document.getElementById('graphOpts');
-    const PALETTE = ['#d62f5b', '#2f6fd6', '#178a7e', '#c77800', '#7b4fd6', '#b8612a', '#0f7fa8', '#8a8f17'];
+    const PALETTE = ['#5d7a99', '#6f9488', '#a88b62', '#857a9e', '#9a7272', '#7e8c63', '#6a8aa0', '#9b8a74'];
     const indById = Object.fromEntries(D.industries.map((i) => [i.id, i]));
     const exById = Object.fromEntries(D.explainers.map((e) => [e.id, e]));
     const usedInds = D.industries.filter((i) => D.explainers.some((e) => e.industry === i.id));
@@ -318,7 +318,7 @@ const data = {
   #panel :global(.ph) { font-size: 12.5px; color: var(--mute); margin: 12px 0 4px; }
   #panel :global(ul) { margin: 0; padding-left: 18px; }
   #panel :global(.pa) { display: flex; gap: 12px; align-items: center; }
-  #panel :global(.btn) { background: var(--acc); color: #fff; padding: 6px 14px; border-radius: 8px; }
+  #panel :global(.btn) { background: var(--acc); color: var(--card); padding: 6px 14px; border-radius: 8px; }
   #panel :global(.lnk) { font: inherit; background: none; border: 0; padding: 0; color: var(--mv); cursor: pointer; text-align: left; }
   #map :global(.col) { fill: var(--panel); }
   #map :global(.colh) { font-size: 13px; font-weight: 700; fill: var(--ink); }
@@ -338,9 +338,9 @@ const data = {
   #map :global(.lk.tagl) { stroke: var(--line); opacity: 1; }
   #map :global(.ax-themes) { fill: var(--hl); }
   #map :global(.ax-topics) { fill: var(--mv); }
-  #map :global(.ax-companies) { fill: #c77800; }
-  #map :global(.ax-markets) { fill: #7b4fd6; }
-  #map :global(.ax-regions) { fill: #8a8f17; }
+  #map :global(.ax-companies) { fill: #a88b62; }
+  #map :global(.ax-markets) { fill: #857a9e; }
+  #map :global(.ax-regions) { fill: #7e8c63; }
   #map:global(.dim) :global(.node:not(.hi)) { opacity: .2; }
   #map:global(.dim) :global(.lk:not(.hi)) { opacity: .12; }
   #map :global(.node.sel rect), #map :global(.node.sel circle) { stroke: var(--ink); stroke-width: 3; }

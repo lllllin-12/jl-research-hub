@@ -37,18 +37,19 @@ const nav = [
 <style is:global>
   :root {
     color-scheme: light dark;
-    --bg: light-dark(#ffffff, #0e1217);
-    --ink: light-dark(#14181f, #e8ecf1);
-    --mute: light-dark(#5b6573, #9aa4b2);
-    --line: light-dark(#dde2e8, #2a313b);
-    --panel: light-dark(#f4f6f8, #161b22);
-    --card: light-dark(#ffffff, #121820);
-    --acc: light-dark(#d62f5b, #ff6b8f);
-    --accs: light-dark(#fde3ea, #3d1622);
-    --mv: light-dark(#2f6fd6, #7aa8ff);
-    --mvs: light-dark(#e1ebfb, #16243d);
-    --hl: light-dark(#178a7e, #4cc9b8);
-    --hls: light-dark(#dcf3ef, #12302c);
+    /* 配色：中性灰階為底，只用一個主色（霧藍）和一個輔色（灰綠） */
+    --bg: light-dark(#fafaf8, #15181c);
+    --ink: light-dark(#2b2f36, #dfe2e6);
+    --mute: light-dark(#6b7280, #9aa1ab);
+    --line: light-dark(#e3e4e0, #2c3138);
+    --panel: light-dark(#f1f1ee, #1c2026);
+    --card: light-dark(#ffffff, #1a1e23);
+    --acc: light-dark(#4a6585, #8eaacb);
+    --accs: light-dark(#e8edf3, #232c37);
+    --mv: light-dark(#4a6585, #8eaacb);
+    --mvs: light-dark(#e8edf3, #232c37);
+    --hl: light-dark(#5a7a70, #9dbcb2);
+    --hls: light-dark(#e9efec, #202a27);
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink);
@@ -70,13 +71,20 @@ const nav = [
   .chip { display: inline-block; font-size: 12.5px; padding: 1px 8px; border-radius: 999px;
     background: var(--panel); color: var(--ink); border: 1px solid var(--line); margin: 0 4px 4px 0; white-space: nowrap; }
   a.chip:hover { border-color: var(--mv); text-decoration: none; }
-  .chip.ind { background: var(--accs); border-color: transparent; color: var(--acc); font-weight: 500; }
+  .chip.ind { background: var(--accs); border-color: transparent; color: var(--acc); }
   .chip.theme { background: var(--hls); border-color: transparent; color: var(--hl); }
   .muted { color: var(--mute); }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); grid-auto-rows: 1fr; gap: 16px; }
+  /* 卡片固定高度：標題 2 行、摘要 3 行、標籤 1 行，超出就截斷 */
   .card { border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 16px 18px;
-    display: flex; flex-direction: column; gap: 8px; }
-  .card h3 { margin: 0; font-size: 17px; line-height: 1.4; }
+    display: flex; flex-direction: column; gap: 8px; height: 100%; min-height: 292px; overflow: hidden; }
+  .card .tags { height: 26px; overflow: hidden; }
+  .card .tags .chip { margin-bottom: 0; }
+  .card h3 { margin: 0; font-size: 17px; line-height: 1.4; height: 2.8em; overflow: hidden;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .card .sum { height: 4.95em; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.65; }
+  .card .meta { margin-top: auto; flex-wrap: nowrap; }
+  .card .meta a { margin-left: auto; white-space: nowrap; }
   .card h3 a { color: var(--ink); }
   .card .sum { margin: 0; font-size: 14.5px; color: var(--mute); }
   .card .meta { font-size: 13px; color: var(--mute); display: flex; gap: 12px; flex-wrap: wrap; }
