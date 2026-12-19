@@ -15,7 +15,7 @@ const nav = [
   <title>{title ? `${title}｜JL 產業研究` : 'JL 產業研究'}</title>
   <script is:inline>
     // 套用使用者選的深淺色（存在瀏覽器裡），在畫面出現前就套好，避免閃一下
-    try { const t = localStorage.getItem('jl-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+    try { const t = localStorage.getItem('jl-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.jlTheme = t; } catch {}
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -39,15 +39,19 @@ const nav = [
       const btn = document.getElementById('theme');
       const modes = ['auto', 'light', 'dark'];
       const label = { auto: '◐ 跟隨系統', light: '☀ 淺色', dark: '☾ 深色' };
-      const get = () => { try { return localStorage.getItem('jl-theme') || 'auto'; } catch { return 'auto'; } };
+      // 用自己的屬性 data-jl-theme，避免被嵌入頁面的外框（會設定 data-theme）蓋掉；
+      // 瀏覽器不讓存設定時，至少在這次瀏覽中有效
+      let mem = null;
+      const get = () => { try { return localStorage.getItem('jl-theme') || mem || 'auto'; } catch { return mem || 'auto'; } };
       const apply = (m) => {
-        if (m === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = m;
+        if (m === 'auto') delete document.documentElement.dataset.jlTheme; else document.documentElement.dataset.jlTheme = m;
         btn.textContent = label[m];
         btn.title = '目前：' + label[m] + '，點一下切換';
       };
       apply(get());
       btn.addEventListener('click', () => {
         const m = modes[(modes.indexOf(get()) + 1) % modes.length];
+        mem = m;
         try { localStorage.setItem('jl-theme', m); } catch {}
         apply(m);
         dispatchEvent(new Event('jl-theme'));
@@ -88,12 +92,12 @@ const nav = [
   :root {
     color-scheme: light dark;
     /* 配色：中性灰階為底，只用一個主色（霧藍）和一個輔色（灰綠） */
-    --bg: light-dark(#fafaf8, #15181c);
+    --bg: light-dark(#eceeef, #15181c);
     --ink: light-dark(#2b2f36, #dfe2e6);
     --mute: light-dark(#6b7280, #9aa1ab);
-    --line: light-dark(#e3e4e0, #2c3138);
-    --panel: light-dark(#f1f1ee, #1c2026);
-    --card: light-dark(#ffffff, #1a1e23);
+    --line: light-dark(#d5d9dd, #2c3138);
+    --panel: light-dark(#e2e5e8, #1c2026);
+    --card: light-dark(#f6f7f8, #1a1e23);
     --acc: light-dark(#4a6585, #8eaacb);
     --accs: light-dark(#e8edf3, #232c37);
     --mv: light-dark(#4a6585, #8eaacb);
@@ -101,8 +105,8 @@ const nav = [
     --hl: light-dark(#5a7a70, #9dbcb2);
     --hls: light-dark(#e9efec, #202a27);
   }
-  :root[data-theme=light] { color-scheme: light; }
-  :root[data-theme=dark] { color-scheme: dark; }
+  :root[data-jl-theme=light] { color-scheme: light; }
+  :root[data-jl-theme=dark] { color-scheme: dark; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink);
     font-family: "Noto Sans TC", Inter, sans-serif; line-height: 1.65; }

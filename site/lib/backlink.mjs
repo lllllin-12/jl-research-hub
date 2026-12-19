@@ -20,7 +20,7 @@ export default function backlink() {
           const nav = `
 <div id="jl-hub-nav" style="position:fixed;right:16px;bottom:16px;z-index:2147483647;display:flex;gap:8px;font:14px/1 'Noto Sans TC',sans-serif">
   <a href="${base}" style="padding:10px 14px;border-radius:999px;background:#4a6585;color:#fff;text-decoration:none;box-shadow:0 2px 10px rgb(0 0 0/.18)">← 回總站</a>
-  <a href="${base}entry/${e.id}/" style="padding:10px 14px;border-radius:999px;background:#fff;color:#4a6585;text-decoration:none;border:1px solid #d5dae1;box-shadow:0 2px 10px rgb(0 0 0/.12)">資料卡</a>
+  <a href="${base}entry/${e.id}/" style="padding:10px 14px;border-radius:999px;background:#f6f7f8;color:#4a6585;text-decoration:none;border:1px solid #d5dae1;box-shadow:0 2px 10px rgb(0 0 0/.12)">資料卡</a>
 </div>
 <style>@media print{#jl-hub-nav{display:none}}</style>`;
           // 沿用總站選的深淺色
