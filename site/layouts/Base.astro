@@ -112,7 +112,7 @@ const nav = [
     font-family: "Noto Sans TC", Inter, sans-serif; line-height: 1.65; }
   a { color: var(--mv); text-decoration: none; }
   a:hover { text-decoration: underline; }
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+  .wrap { max-width: 1680px; margin: 0 auto; padding: 0 clamp(16px, 2.5vw, 40px); }
   .top { border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 10; }
   .top-in { display: flex; align-items: center; gap: 24px; height: 56px; }
   .brand { font-weight: 700; color: var(--ink); font-size: 17px; }
@@ -122,11 +122,11 @@ const nav = [
     border: 1px solid var(--line); background: var(--card); color: var(--mute); white-space: nowrap; }
   .theme:hover { color: var(--ink); border-color: var(--mute); }
   nav a.on, nav a:hover { color: var(--ink); background: var(--panel); text-decoration: none; }
-  main { padding: 28px 20px 60px; min-height: 70vh; }
+  main { padding-top: 28px; padding-bottom: 60px; min-height: 70vh; }
   h1 { font-size: 26px; margin: 0 0 6px; line-height: 1.35; }
   h2 { font-size: 19px; margin: 32px 0 10px; }
   .lead { color: var(--mute); margin: 0 0 24px; }
-  .foot { color: var(--mute); font-size: 13px; padding: 24px 20px; border-top: 1px solid var(--line); }
+  .foot { color: var(--mute); font-size: 13px; padding-top: 24px; padding-bottom: 24px; border-top: 1px solid var(--line); }
   .chip { display: inline-block; font-size: 12.5px; padding: 1px 8px; border-radius: 999px;
     background: var(--panel); color: var(--ink); border: 1px solid var(--line); margin: 0 4px 4px 0; white-space: nowrap; }
   a.chip:hover { border-color: var(--mv); text-decoration: none; }
@@ -136,14 +136,14 @@ const nav = [
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); grid-auto-rows: 1fr; gap: 16px; }
   /* 卡片：固定高度與固定排版 */
   .card { border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 16px 18px;
-    display: grid; grid-template-rows: 26px 2.8em 4.95em 26px 20px; row-gap: 10px; align-content: start; height: 268px; }
+    display: grid; grid-template-rows: 26px 48px 72px 26px 20px; row-gap: 10px; align-content: start; height: 266px; }
   .card .tags { display: flex; flex-wrap: nowrap; gap: 4px; align-items: center; min-width: 0; position: relative; }
   .card .tags .chip { margin: 0; flex: none; }
   .card .tags .chip.hide { display: none; }
-  .card h3 { margin: 0; font-size: 17px; line-height: 1.4; overflow: hidden;
+  .card h3 { margin: 0; font-size: 17px; line-height: 24px; max-height: 48px; overflow: hidden;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .card h3 a { color: var(--ink); }
-  .card .sum { margin: 0; font-size: 14.5px; color: var(--mute); line-height: 1.65; overflow: hidden;
+  .card .sum { margin: 0; font-size: 14.5px; color: var(--mute); line-height: 24px; max-height: 72px; overflow: hidden;
     display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
   .card .meta { font-size: 13px; color: var(--mute); display: flex; gap: 14px; align-items: center; white-space: nowrap; line-height: 20px; }
   .card .meta a { margin-left: auto; }
