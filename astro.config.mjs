@@ -8,4 +8,5 @@ export default defineConfig({
   publicDir: './explainers',
   outDir: './dist',
   trailingSlash: 'always',
+  build: { assets: 'assets' },
 });
