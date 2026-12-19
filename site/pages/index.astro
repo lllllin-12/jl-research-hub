@@ -46,7 +46,7 @@ const filters = [
   <div class="grid" id="list">
     {explainers.map((e) => <div data-id={e.id}><Card e={e} /></div>)}
   </div>
-  <p id="empty" class="muted" hidden>沒有符合條件的講義。</p>
+  <p id="empty" class="muted" hidden>{explainers.length ? '沒有符合條件的講義。' : '還沒有講義。上架第一份講義後就會出現在這裡。'}</p>
 
   <script type="application/json" id="rows" set:html={JSON.stringify(rows)} />
   <script>

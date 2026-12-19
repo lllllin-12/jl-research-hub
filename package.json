@@ -6,7 +6,8 @@
     "dev": "astro dev",
     "build": "node scripts/validate.mjs && astro build",
     "preview": "astro preview",
-    "validate": "node scripts/validate.mjs"
+    "validate": "node scripts/validate.mjs",
+    "preview:build": "node scripts/validate.mjs && node scripts/preview.mjs"
   },
   "dependencies": {
     "astro": "^7.5.2",

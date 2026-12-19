@@ -57,6 +57,7 @@ const data = { inds, exs, sectors };
     const tip = document.getElementById('tip');
     const mains = D.inds.filter((i) => !i.parent);
     function drawWorld() {
+      if (!mains.length) { world.innerHTML = '<p class="muted">還沒有任何產業。上架第一份講義後，這裡就會出現產業地圖。</p>'; return; }
       world.innerHTML = D.sectors.map((s) => `
         <section class="sector"><h2>${esc(s)}</h2>
           <div class="sgrid">${mains.filter((i) => i.sector === s).map((i) => {

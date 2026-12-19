@@ -22,7 +22,6 @@ scripts/                              檢查與上架工具
 4. 新公司加到 `catalog/companies.yaml`。
 5. 推到 main。GitHub 會自動檢查資料卡，通過後發布。
 
-AI 自動標籤流程與詳細教學會放在 `docs/`。
 
 ## 本機預覽（選用）
 
