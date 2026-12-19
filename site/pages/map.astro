@@ -1,348 +1,252 @@
 ---
 import Base from '../layouts/Base.astro';
-import { explainers, industries, industryChain, taxonomy, AXES, explainerUrl, entryUrl, tagUrl, u } from '../lib/data.js';
+import { explainers, industries, industryChain, taxonomy, explainerUrl, entryUrl } from '../lib/data.js';
 
-// 地圖需要的資料，全部在建置時算好
-const data = {
-  tiers: taxonomy.tiers,
-  axes: AXES,
-  industries: Object.values(industries).map((i) => ({
-    id: i.id, name: i.name, sector: i.sector, stages: i.stages,
-    chain: industryChain(industries, i.id).map((x) => x.name),
-    url: u(`industries/${i.id}/`),
-  })),
-  explainers: explainers.map((e) => ({
-    id: e.id, title: e.short_title ?? e.title, summary: e.summary, industry: e.industry,
-    tier: e.tier, stages: e.stages, published: e.published,
-    themes: e.themes, topics: e.topics, companies: e.companies, markets: e.markets, regions: e.regions,
-    links: e.links, url: explainerUrl(e), entry: entryUrl(e),
-  })),
-  linkTypes: taxonomy.link_types,
-  tagBase: tagUrl('AXIS', 'VALUE'),
-};
+// 地圖資料在建置時算好，頁面上逐層展開：
+// 第 1 層只有主產業；點進產業才出現它的價值鏈、次產業和講義。
+const inds = Object.values(industries).map((i) => ({
+  id: i.id, name: i.name, sector: i.sector, parent: i.parent ?? null,
+  description: i.description ?? '', stages: i.stages ?? [],
+  parentStages: i.parent_stages ?? [], supplies: i.supplies_to ?? [],
+  chain: industryChain(industries, i.id).map((x) => ({ id: x.id, name: x.name })),
+}));
+const exs = explainers.map((e) => ({
+  id: e.id, title: e.short_title ?? e.title, industry: e.industry, stages: e.stages,
+  published: e.published, url: explainerUrl(e), entry: entryUrl(e),
+  sections: e.sections.map((s) => ({ title: s.title, url: explainerUrl(e, s.id) })),
+}));
+const sectors = taxonomy.sectors.filter((s) => inds.some((i) => i.sector === s && !i.parent));
+const data = { inds, exs, sectors };
 ---
 <Base title="總覽地圖" active="map">
-  <h1>總覽地圖</h1>
-  <p class="lead">點任一節點看它的連結，再點一次開啟講義。實線是手動設定的強連結，虛線是共用標籤。</p>
-
-  <div class="bar">
-    <div class="seg" role="tablist">
-      <button data-view="chain" class="on">產業鏈</button>
-      <button data-view="graph">關係網</button>
-    </div>
-    <select id="ind" aria-label="產業"><option value="">全部產業（上中下游）</option></select>
-    <span id="graphOpts" hidden>
-      {Object.entries(AXES).filter(([k]) => k !== 'tier').map(([k, label]) => (
-        <label class="ck"><input type="checkbox" value={k} checked={k === 'themes' || k === 'topics'} /> {label}</label>
-      ))}
-      <label class="ck"><input type="checkbox" id="sharedOnly" checked /> 只顯示共用的標籤</label>
-    </span>
+  <div id="v1">
+    <h1>總覽地圖</h1>
+    <p class="lead">每一塊是一個主產業，箭頭代表供應關係，虛線框是還沒有講義的產業。點進產業看它的價值鏈和底下的次產業。</p>
+    <div id="world"></div>
+    <div id="tip" role="tooltip" hidden></div>
   </div>
-
-  <div class="stage">
-    <svg id="map" role="img" aria-label="研究講義地圖"></svg>
-    <aside id="panel"><p class="muted">點選地圖上的節點，這裡會顯示詳細資料。</p></aside>
-  </div>
+  <div id="v2" hidden></div>
 
   <script type="application/json" id="mapdata" set:html={JSON.stringify(data)} />
   <script>
-    import { forceSimulation, forceLink, forceManyBody, forceCenter, forceCollide, forceX, forceY } from 'd3-force';
-
     const D = JSON.parse(document.getElementById('mapdata').textContent);
     const NS = 'http://www.w3.org/2000/svg';
-    const svg = document.getElementById('map');
-    const panel = document.getElementById('panel');
-    const indSel = document.getElementById('ind');
-    const graphOpts = document.getElementById('graphOpts');
-    const PALETTE = ['#5d7a99', '#6f9488', '#a88b62', '#857a9e', '#9a7272', '#7e8c63', '#6a8aa0', '#9b8a74'];
-    const indById = Object.fromEntries(D.industries.map((i) => [i.id, i]));
-    const exById = Object.fromEntries(D.explainers.map((e) => [e.id, e]));
-    const usedInds = D.industries.filter((i) => D.explainers.some((e) => e.industry === i.id));
-    const color = Object.fromEntries(usedInds.map((i, n) => [i.id, PALETTE[n % PALETTE.length]]));
+    const byId = Object.fromEntries(D.inds.map((i) => [i.id, i]));
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-    const tagHref = (axis, v) => D.tagBase.replace('AXIS', axis).replace('VALUE', String(v).trim().replace(/\s+/g, '-'));
+    const kids = (id) => D.inds.filter((i) => i.parent === id);
+    const subtree = (id) => [id, ...kids(id).flatMap((k) => subtree(k.id))];
+    const count = (id) => { const t = subtree(id); return D.exs.filter((e) => t.includes(e.industry)).length; };
+    const top = (id) => byId[id].chain[0].id;
+    const hasHover = matchMedia('(hover: hover)').matches;
 
-    for (const i of usedInds) indSel.add(new Option(`${i.chain.join(' › ')}（價值鏈階段）`, i.id));
-
-    // 強連結（雙向）與共用標籤連結
-    const strong = [];
-    for (const e of D.explainers) for (const l of e.links) if (exById[l.to]) strong.push({ a: e.id, b: l.to, type: l.type });
-    const weak = [];
-    for (let i = 0; i < D.explainers.length; i++) for (let j = i + 1; j < D.explainers.length; j++) {
-      const a = D.explainers[i], b = D.explainers[j];
-      if (strong.some((s) => (s.a === a.id && s.b === b.id) || (s.a === b.id && s.b === a.id))) continue;
-      const shared = ['topics', 'companies', 'themes'].flatMap((k) => a[k].filter((v) => b[k].includes(v)));
-      if (shared.length >= 2) weak.push({ a: a.id, b: b.id, shared });
+    // 箭頭從各層的 supplies_to 歸納：畫在「目前畫面上看得到的那一塊」之間
+    function rolledLinks(visible) {
+      const owner = (id) => byId[id].chain.map((c) => c.id).reverse().find((x) => visible.includes(x));
+      const set = new Set();
+      for (const i of D.inds) for (const t of i.supplies) {
+        if (!byId[t]) continue;
+        const a = owner(i.id), b = owner(t);
+        if (a && b && a !== b) set.add(a + '>' + b);
+      }
+      return [...set].map((s) => s.split('>'));
     }
 
-    let view = 'chain';
-    let selected = null;
-    const el = (name, attrs = {}, parent = svg) => {
-      const n = document.createElementNS(NS, name);
-      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
-      parent.appendChild(n);
-      return n;
-    };
-    const width = () => svg.clientWidth || 800;
-
-    // ---------- 產業鏈視圖 ----------
-    function drawChain() {
-      svg.innerHTML = '';
-      const one = indSel.value ? indById[indSel.value] : null;
-      const cols = one ? one.stages : D.tiers;
-      const list = one ? D.explainers.filter((e) => e.industry === one.id) : D.explainers;
-      const rows = one ? [one] : usedInds.slice().sort((a, b) => a.sector.localeCompare(b.sector, 'zh-Hant') || a.chain.join().localeCompare(b.chain.join(), 'zh-Hant'));
-      const W = width(), left = W < 600 ? 92 : 150, top = 44, colW = (W - left - 10) / cols.length;
-      // 每列的高度依講義數決定
-      const rowH = rows.map((r) => Math.max(76, list.filter((e) => e.industry === r.id).length * 46 + 30));
-      const H = top + rowH.reduce((s, h) => s + h, 0) + 10;
-      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-      svg.style.height = H + 'px';
-
-      cols.forEach((c, i) => {
-        el('rect', { x: left + i * colW + 2, y: top - 6, width: colW - 4, height: H - top, rx: 8, class: 'col' });
-        const t = el('text', { x: left + i * colW + colW / 2, y: 24, 'text-anchor': 'middle', class: 'colh' });
-        t.textContent = c;
-      });
-      if (!one && cols.length > 1) {
-        el('line', { x1: left + 8, y1: 34, x2: W - 16, y2: 34, class: 'flow', 'marker-end': 'url(#arr)' });
-        const defs = el('defs');
-        const m = el('marker', { id: 'arr', viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 7, markerHeight: 7, orient: 'auto' }, defs);
-        el('path', { d: 'M0,0 L8,4 L0,8 z', class: 'flowhead' }, m);
-      }
-
-      const pos = {};
-      let y = top;
-      rows.forEach((r, ri) => {
-        const mine = list.filter((e) => e.industry === r.id);
-        const lab = el('text', { x: 8, y: y + 26, class: 'rowh' });
-        lab.textContent = r.name;
-        const sub = el('text', { x: 8, y: y + 44, class: 'rowsub' });
-        sub.textContent = r.chain.length > 1 ? r.chain.slice(0, -1).join(' › ') : r.sector;
-        if (ri > 0) el('line', { x1: 0, y1: y, x2: W, y2: y, class: 'sep' });
-        mine.forEach((e, k) => {
-          const idx = (one ? e.stages.map((s) => cols.indexOf(s)) : e.tier.map((t) => cols.indexOf(t))).filter((n) => n >= 0);
-          const lo = idx.length ? Math.min(...idx) : 0, hi = idx.length ? Math.max(...idx) : cols.length - 1;
-          pos[e.id] = { x1: left + lo * colW + 10, x2: left + (hi + 1) * colW - 10, y: y + 26 + k * 46 };
-        });
-        y += rowH[ri];
-      });
-
-      const linkG = el('g');
-      const drawLink = (a, b, cls) => {
-        const p = pos[a], q = pos[b];
-        if (!p || !q) return;
-        const ax = (p.x1 + p.x2) / 2, bx = (q.x1 + q.x2) / 2;
-        const mid = (p.y + q.y) / 2;
-        el('path', { d: `M${ax},${p.y} C${ax},${mid} ${bx},${mid} ${bx},${q.y}`, class: `lk ${cls}`, 'data-a': a, 'data-b': b }, linkG);
+    // ---------- 第 1 層：主產業 ----------
+    const world = document.getElementById('world');
+    const tip = document.getElementById('tip');
+    const mains = D.inds.filter((i) => !i.parent);
+    function drawWorld() {
+      world.innerHTML = D.sectors.map((s) => `
+        <section class="sector"><h2>${esc(s)}</h2>
+          <div class="sgrid">${mains.filter((i) => i.sector === s).map((i) => {
+            const n = count(i.id), k = kids(i.id).length;
+            return `<button class="ind ${n ? '' : 'empty'}" data-id="${esc(i.id)}" aria-describedby="tip">
+              <span class="iname">${esc(i.name)}</span>
+              <span class="icount">${n ? `${n} 份講義` : '尚無講義'}${k ? `・${k} 個次產業` : ''}</span>
+            </button>`;
+          }).join('')}</div>
+        </section>`).join('') + '<svg id="arrows" aria-hidden="true"></svg>';
+      drawArrows();
+    }
+    function drawArrows(hi) {
+      const svg = document.getElementById('arrows');
+      if (!svg) return;
+      const box = world.getBoundingClientRect();
+      svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
+      svg.innerHTML = `<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L8,4L0,8z" class="ahead"/></marker></defs>`;
+      const rect = (id) => {
+        const el = world.querySelector(`.ind[data-id="${CSS.escape(id)}"]`);
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { l: r.left - box.left, r: r.right - box.left, t: r.top - box.top, b: r.bottom - box.top, cx: (r.left + r.right) / 2 - box.left, cy: (r.top + r.bottom) / 2 - box.top };
       };
-      weak.forEach((w) => drawLink(w.a, w.b, 'weak'));
-      strong.forEach((s) => drawLink(s.a, s.b, 'strong'));
-
-      for (const e of list) {
-        const p = pos[e.id];
-        const g = el('g', { class: 'node ex', 'data-id': e.id, tabindex: 0 });
-        el('rect', { x: p.x1, y: p.y - 15, width: p.x2 - p.x1, height: 30, rx: 15, fill: color[e.industry] }, g);
-        const t = el('text', { x: (p.x1 + p.x2) / 2, y: p.y + 5, 'text-anchor': 'middle', class: 'nt' }, g);
-        t.textContent = fit(e.title, p.x2 - p.x1 - 16);
-        bindNode(g, { kind: 'ex', id: e.id });
+      for (const [from, to] of rolledLinks(mains.map((m) => m.id))) {
+        const a = rect(from), b = rect(to);
+        if (!a || !b) continue;
+        let d;
+        const sameRow = Math.abs(a.cy - b.cy) < 4;
+        const gap = Math.max(b.l - a.r, a.l - b.r);
+        // 同一列、中間隔著其他區塊時，改從上方繞過去
+        if (sameRow && gap > 80) { const y = a.t - 26; d = `M${a.cx},${a.t} C${a.cx},${y} ${b.cx},${y} ${b.cx},${b.t - 3}`; }
+        else if (a.r <= b.l) d = `M${a.r},${a.cy} C${a.r + 40},${a.cy} ${b.l - 40},${b.cy} ${b.l - 3},${b.cy}`;
+        else if (b.r <= a.l) d = `M${a.l},${a.cy} C${a.l - 40},${a.cy} ${b.r + 40},${b.cy} ${b.r + 3},${b.cy}`;
+        else if (a.b <= b.t) d = `M${a.cx},${a.b} C${a.cx},${a.b + 40} ${b.cx},${b.t - 40} ${b.cx},${b.t - 3}`;
+        else d = `M${a.cx},${a.t} C${a.cx},${a.t - 40} ${b.cx},${b.b + 40} ${b.cx},${b.b + 3}`;
+        const p = document.createElementNS(NS, 'path');
+        p.setAttribute('d', d);
+        p.setAttribute('marker-end', 'url(#ah)');
+        p.setAttribute('class', 'arr' + (hi ? (hi === from || hi === to ? ' hi' : ' lo') : ''));
+        svg.appendChild(p);
       }
-      if (!list.length) {
-        const t = el('text', { x: W / 2, y: top + 40, 'text-anchor': 'middle', class: 'rowsub' });
-        t.textContent = '這個產業還沒有講義';
-      }
-      highlight();
     }
-    function fit(s, px) {
-      const max = Math.max(2, Math.floor(px / 13.5));
-      return s.length > max ? s.slice(0, max - 1) + '…' : s;
+    function showTip(btn) {
+      const i = byId[btn.dataset.id];
+      const ks = kids(i.id);
+      tip.innerHTML = `<div class="th">${esc(i.name)}</div>
+        ${ks.length
+          ? `<ul>${ks.map((k) => `<li><span>${esc(k.name)}</span><span class="muted">${count(k.id) || '尚無'}${count(k.id) ? ' 份' : ''}</span></li>`).join('')}</ul>`
+          : '<p class="muted">還沒有次產業</p>'}
+        <p class="tf">${hasHover ? '點一下進入' : '再點一次進入'}</p>`;
+      tip.hidden = false;
+      const r = btn.getBoundingClientRect(), wr = document.getElementById('v1').getBoundingClientRect();
+      const left = Math.min(r.left - wr.left, wr.width - tip.offsetWidth);
+      tip.style.left = Math.max(0, left) + 'px';
+      tip.style.top = (r.bottom - wr.top + 8) + 'px';
+      drawArrows(i.id);
     }
-
-    // ---------- 關係網視圖 ----------
-    let sim = null;
-    function drawGraph() {
-      svg.innerHTML = '';
-      if (sim) sim.stop();
-      const axes = [...graphOpts.querySelectorAll('input[value]:checked')].map((c) => c.value);
-      const sharedOnly = document.getElementById('sharedOnly').checked;
-      const W = width(), H = Math.max(480, Math.min(760, W * 0.7));
-      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-      svg.style.height = H + 'px';
-
-      const nodes = D.explainers.map((e) => ({ kind: 'ex', id: e.id, label: e.title, r: 13 }));
-      const links = [];
-      const tagCount = {};
-      for (const e of D.explainers) for (const a of axes) for (const v of e[a]) tagCount[a + '|' + v] = (tagCount[a + '|' + v] ?? 0) + 1;
-      const anyShared = Object.values(tagCount).some((n) => n > 1);
-      for (const [key, n] of Object.entries(tagCount)) {
-        if (sharedOnly && anyShared && n < 2) continue;
-        const [axis, v] = key.split('|');
-        nodes.push({ kind: 'tag', id: key, axis, v, label: v, r: 4 + Math.min(n, 6) });
-        for (const e of D.explainers) if (e[axis].includes(v)) links.push({ source: e.id, target: key, kind: 'tag' });
-      }
-      for (const s of strong) links.push({ source: s.a, target: s.b, kind: 'strong' });
-
-      const linkG = el('g');
-      const nodeG = el('g');
-      const lEls = links.map((l) => el('line', { class: `lk ${l.kind === 'strong' ? 'strong' : 'tagl'}`, 'data-a': l.source, 'data-b': l.target }, linkG));
-      const nEls = nodes.map((n) => {
-        const g = el('g', { class: `node ${n.kind}`, 'data-id': n.id, tabindex: 0 }, nodeG);
-        el('circle', { r: n.r, fill: n.kind === 'ex' ? color[exById[n.id].industry] : 'var(--tagc)', class: n.kind === 'tag' ? `ax-${n.axis}` : '' }, g);
-        const t = el('text', { x: n.r + 4, y: 4, class: n.kind === 'ex' ? 'gl ex' : 'gl' }, g);
-        t.textContent = n.label;
-        bindNode(g, n.kind === 'ex' ? { kind: 'ex', id: n.id } : { kind: 'tag', id: n.id, axis: n.axis, v: n.v });
-        return g;
-      });
-
-      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      sim = forceSimulation(nodes)
-        .force('link', forceLink(links).id((d) => d.id).distance((l) => (l.kind === 'strong' ? 170 : 90)).strength(0.6))
-        .force('charge', forceManyBody().strength((d) => (d.kind === 'ex' ? -900 : -120)))
-        .force('center', forceCenter(W / 2, H / 2))
-        .force('x', forceX(W / 2).strength(0.04))
-        .force('y', forceY(H / 2).strength(0.06))
-        .force('collide', forceCollide().radius((d) => d.r + (d.kind === 'ex' ? 60 : 18)));
-      const tick = () => {
-        for (const n of nodes) { n.x = Math.max(20, Math.min(W - 120, n.x)); n.y = Math.max(20, Math.min(H - 20, n.y)); }
-        links.forEach((l, i) => { const a = lEls[i]; a.setAttribute('x1', l.source.x); a.setAttribute('y1', l.source.y); a.setAttribute('x2', l.target.x); a.setAttribute('y2', l.target.y); });
-        nodes.forEach((n, i) => nEls[i].setAttribute('transform', `translate(${n.x},${n.y})`));
-      };
-      if (reduce) { sim.stop(); for (let i = 0; i < 300; i++) sim.tick(); tick(); }
-      else sim.on('tick', tick);
-
-      // 拖曳節點
-      nEls.forEach((g, i) => {
-        const n = nodes[i];
-        g.addEventListener('pointerdown', (ev) => {
-          const pt = svg.createSVGPoint();
-          const move = (m) => {
-            pt.x = m.clientX; pt.y = m.clientY;
-            const p = pt.matrixTransform(svg.getScreenCTM().inverse());
-            n.fx = p.x; n.fy = p.y; sim.alpha(0.3).restart();
-          };
-          const up = () => { n.fx = null; n.fy = null; removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
-          addEventListener('pointermove', move); addEventListener('pointerup', up);
-        });
-      });
-      highlight();
-    }
-
-    // ---------- 選取與側欄 ----------
-    function neighbors(sel) {
-      const set = new Set([sel.id]);
-      if (sel.kind === 'ex') {
-        for (const s of strong) { if (s.a === sel.id) set.add(s.b); if (s.b === sel.id) set.add(s.a); }
-        for (const w of weak) { if (w.a === sel.id) set.add(w.b); if (w.b === sel.id) set.add(w.a); }
-        const e = exById[sel.id];
-        for (const a of Object.keys(D.axes)) for (const v of e[a]) set.add(a + '|' + v);
-      } else {
-        for (const e of D.explainers) if (e[sel.axis].includes(sel.v)) set.add(e.id);
-      }
-      return set;
-    }
-    function highlight() {
-      const nb = selected ? neighbors(selected) : null;
-      svg.classList.toggle('dim', !!nb);
-      for (const g of svg.querySelectorAll('.node')) g.classList.toggle('hi', !!nb && nb.has(g.dataset.id));
-      for (const g of svg.querySelectorAll('.node')) g.classList.toggle('sel', !!selected && g.dataset.id === selected.id);
-      for (const l of svg.querySelectorAll('.lk')) l.classList.toggle('hi', !!selected && (l.dataset.a === selected.id || l.dataset.b === selected.id));
-    }
-    function bindNode(g, sel) {
-      const act = () => {
-        if (selected && selected.id === sel.id && sel.kind === 'ex') { location.href = exById[sel.id].url; return; }
-        selected = sel; highlight(); showPanel(sel);
-      };
-      g.addEventListener('click', act);
-      g.addEventListener('keydown', (k) => { if (k.key === 'Enter' || k.key === ' ') { k.preventDefault(); act(); } });
-    }
-    function showPanel(sel) {
-      if (sel.kind === 'ex') {
-        const e = exById[sel.id], ind = indById[e.industry];
-        const conns = [
-          ...strong.filter((s) => s.a === e.id || s.b === e.id).map((s) => ({ id: s.a === e.id ? s.b : s.a, label: D.linkTypes[s.type] })),
-          ...weak.filter((w) => w.a === e.id || w.b === e.id).map((w) => ({ id: w.a === e.id ? w.b : w.a, label: '共用：' + w.shared.slice(0, 3).join('、') })),
-        ];
-        panel.innerHTML = `
-          <div class="pk" style="color:${color[e.industry]}">${esc(ind.chain.join(' › '))}</div>
-          <h3>${esc(e.title)}</h3>
-          <p class="muted">${esc(e.summary)}</p>
-          <p class="pa"><a class="btn" href="${esc(e.url)}">開啟講義</a><a href="${esc(e.entry)}">資料卡</a></p>
-          <div class="ph">發布 ${esc(e.published)}</div>
-          ${e.themes.map((t) => `<a class="chip theme" href="${esc(tagHref('themes', t))}">${esc(t)}</a>`).join('')}
-          ${conns.length ? `<div class="ph">連到</div><ul>${conns.map((c) => `<li><button class="lnk" data-go="${esc(c.id)}">${esc(exById[c.id].title)}</button><span class="muted">　${esc(c.label)}</span></li>`).join('')}</ul>` : '<div class="ph">還沒有連到其他講義</div>'}`;
-      } else {
-        const list = D.explainers.filter((e) => e[sel.axis].includes(sel.v));
-        panel.innerHTML = `
-          <div class="pk">${esc(D.axes[sel.axis])}</div>
-          <h3>${esc(sel.v)}</h3>
-          <p><a href="${esc(tagHref(sel.axis, sel.v))}">標籤頁 →</a></p>
-          <div class="ph">${list.length} 份講義</div>
-          <ul>${list.map((e) => `<li><button class="lnk" data-go="${esc(e.id)}">${esc(e.title)}</button></li>`).join('')}</ul>`;
-      }
-      for (const b of panel.querySelectorAll('[data-go]')) b.addEventListener('click', () => { selected = { kind: 'ex', id: b.dataset.go }; highlight(); showPanel(selected); });
-    }
-
-    function draw() { view === 'chain' ? drawChain() : drawGraph(); }
-    for (const b of document.querySelectorAll('.seg button')) b.addEventListener('click', () => {
-      view = b.dataset.view;
-      document.querySelectorAll('.seg button').forEach((x) => x.classList.toggle('on', x === b));
-      history.replaceState(null, '', view === 'graph' ? '#graph' : location.pathname + location.search);
-      indSel.hidden = view !== 'chain';
-      graphOpts.hidden = view !== 'graph';
-      draw();
+    function hideTip() { tip.hidden = true; tipFor = null; drawArrows(); }
+    let tipFor = null;
+    world.addEventListener('pointerover', (e) => { const b = e.target.closest('.ind'); if (b && e.pointerType === 'mouse') { tipFor = b.dataset.id; showTip(b); } });
+    world.addEventListener('pointerout', (e) => { const b = e.target.closest('.ind'); if (b && e.pointerType === 'mouse' && !b.contains(e.relatedTarget)) hideTip(); });
+    world.addEventListener('focusin', (e) => { const b = e.target.closest('.ind'); if (b) { tipFor = b.dataset.id; showTip(b); } });
+    world.addEventListener('focusout', hideTip);
+    world.addEventListener('click', (e) => {
+      const b = e.target.closest('.ind');
+      if (!b) return;
+      // 觸控裝置：第一次點顯示懸浮視窗，第二次才進入
+      if (!hasHover && tipFor !== b.dataset.id) { tipFor = b.dataset.id; showTip(b); return; }
+      location.hash = 'ind-' + b.dataset.id;
     });
-    indSel.addEventListener('change', draw);
-    // 網址 #graph 直接開關係網
-    if (location.hash === '#graph') document.querySelector('.seg button[data-view="graph"]').click();
-    graphOpts.addEventListener('change', draw);
-    svg.addEventListener('click', (ev) => { if (ev.target === svg) { selected = null; highlight(); } });
-    let lastW = 0;
-    const ro = new ResizeObserver(() => { if (Math.abs(width() - lastW) > 30) { lastW = width(); draw(); } });
-    ro.observe(svg);
+    document.addEventListener('click', (e) => { if (!hasHover && !e.target.closest('.ind')) hideTip(); });
+
+    // ---------- 第 2 層以下：產業內部 ----------
+    const v1 = document.getElementById('v1'), v2 = document.getElementById('v2');
+    const indLink = (i) => `<a class="chip ind" href="#ind-${esc(i.id)}">${esc(i.name)}</a>`;
+    const span = (names, st) => {
+      const idx = names.map((s) => st.indexOf(s)).filter((n) => n >= 0);
+      return idx.length ? [Math.min(...idx), Math.max(...idx)] : [0, st.length - 1];
+    };
+    function drawIndustry(id) {
+      const i = byId[id], st = i.stages, ks = kids(id);
+      const list = D.exs.filter((e) => e.industry === id);
+      const inside = subtree(id);
+      // 上下游：子樹以外、和子樹有供應關係的產業，歸納到主產業顯示
+      const ups = new Set(), downs = new Set();
+      for (const x of D.inds) for (const t of x.supplies) {
+        if (!byId[t]) continue;
+        if (inside.includes(t) && !inside.includes(x.id)) ups.add(top(x.id));
+        if (inside.includes(x.id) && !inside.includes(t)) downs.add(top(t));
+      }
+      ups.delete(top(id)); downs.delete(top(id));
+      const cols = `grid-template-columns:repeat(${st.length}, minmax(128px, 1fr))`;
+      const kidRows = ks.slice().sort((x, y) => span(x.parentStages, st)[0] - span(y.parentStages, st)[0]).map((k) => {
+        const [lo, hi] = span(k.parentStages, st), n = count(k.id);
+        return `<a class="kid ${n ? '' : 'empty'}" href="#ind-${esc(k.id)}" style="grid-column:${lo + 1} / ${hi + 2}">
+          <span class="kname">${esc(k.name)}</span><span class="kcount">${n ? `${n} 份講義` : '尚無講義'}${kids(k.id).length ? `・${kids(k.id).length} 個子產業` : ''}</span></a>`;
+      }).join('');
+      const exRows = list.map((e) => {
+        const [lo, hi] = span(e.stages, st);
+        return `<div class="bar" style="grid-column:${lo + 1} / ${hi + 2}">
+          <a class="btitle" href="${esc(e.url)}">${esc(e.title)}</a>
+          <div class="bsecs">${e.sections.map((s) => `<a href="${esc(s.url)}">${esc(s.title)}</a>`).join('')}</div>
+          <div class="bmeta">發布 ${esc(e.published)}<a href="${esc(e.entry)}">資料卡</a></div>
+        </div>`;
+      }).join('');
+      v2.innerHTML = `
+        <p class="crumbs"><a href="#">總覽地圖</a> ／ ${i.chain.map((c, n) => n < i.chain.length - 1 ? `<a href="#ind-${esc(c.id)}">${esc(c.name)}</a> ／ ` : esc(c.name)).join('')}</p>
+        <h1>${esc(i.name)}</h1>
+        ${i.description ? `<p class="lead">${esc(i.description)}</p>` : ''}
+        <div class="vc">
+          <div class="side"><div class="sh">上游來自</div>${ups.size ? [...ups].map((x) => indLink(byId[x])).join('') : '<span class="muted">未設定</span>'}</div>
+          <div class="chain">
+            <div class="cols" style="${cols}">
+              ${st.map((s, n) => `<div class="colh">${esc(s)}${n < st.length - 1 ? '<span class="to">›</span>' : ''}</div>`).join('')}
+            </div>
+            ${ks.length ? `<div class="lane"><div class="lh">次產業</div><div class="cols" style="${cols}">${kidRows}</div></div>` : ''}
+            <div class="lane"><div class="lh">講義</div><div class="cols" style="${cols}">
+              ${exRows || `<div class="none" style="grid-column:1 / ${st.length + 1}">${ks.length ? '講義都在次產業裡，點上方的次產業查看' : '這個產業還沒有講義'}</div>`}
+            </div></div>
+          </div>
+          <div class="side"><div class="sh">下游供應給</div>${downs.size ? [...downs].map((x) => indLink(byId[x])).join('') : '<span class="muted">未設定</span>'}</div>
+        </div>
+        <p class="muted small">每一條橫跨它涵蓋的價值鏈階段。點次產業往下一層，點講義或段落名稱直接開啟。</p>`;
+    }
+
+    function route() {
+      const m = location.hash.match(/^#ind-(.+)$/);
+      const id = m ? decodeURIComponent(m[1]) : null;
+      const ok = id && byId[id];
+      v1.hidden = !!ok; v2.hidden = !ok;
+      tip.hidden = true; tipFor = null;
+      if (ok) { drawIndustry(id); scrollTo(0, 0); } else drawWorld();
+    }
+    addEventListener('hashchange', route);
+    const ro = new ResizeObserver(() => { if (!v1.hidden) drawArrows(); });
+    ro.observe(world);
+    route();
   </script>
 </Base>
 
 <style>
-  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
-  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-  .seg button { font: inherit; font-size: 14px; padding: 8px 14px; border: 0; background: var(--card); color: var(--mute); cursor: pointer; }
-  .seg button.on { background: var(--ink); color: var(--bg); }
-  .bar select { font: inherit; font-size: 14px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
-  .ck { font-size: 14px; margin-right: 10px; white-space: nowrap; cursor: pointer; }
-  .stage { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
-  @media (max-width: 860px) { .stage { grid-template-columns: minmax(0, 1fr); } }
-  #map { width: 100%; display: block; border: 1px solid var(--line); border-radius: 10px; background: var(--card); --tagc: var(--mute); touch-action: none; }
-  #panel { border: 1px solid var(--line); border-radius: 10px; padding: 16px; background: var(--panel); font-size: 14.5px; position: sticky; top: 72px; }
-  #panel :global(h3) { margin: 4px 0 6px; font-size: 17px; line-height: 1.4; }
-  #panel :global(.pk) { font-size: 12.5px; font-weight: 500; color: var(--mute); }
-  #panel :global(.ph) { font-size: 12.5px; color: var(--mute); margin: 12px 0 4px; }
-  #panel :global(ul) { margin: 0; padding-left: 18px; }
-  #panel :global(.pa) { display: flex; gap: 12px; align-items: center; }
-  #panel :global(.btn) { background: var(--acc); color: var(--card); padding: 6px 14px; border-radius: 8px; }
-  #panel :global(.lnk) { font: inherit; background: none; border: 0; padding: 0; color: var(--mv); cursor: pointer; text-align: left; }
-  #map :global(.col) { fill: var(--panel); }
-  #map :global(.colh) { font-size: 13px; font-weight: 700; fill: var(--ink); }
-  #map :global(.flow) { stroke: var(--line); stroke-width: 1.5; }
-  #map :global(.flowhead) { fill: var(--line); }
-  #map :global(.rowh) { font-size: 14px; font-weight: 700; fill: var(--ink); }
-  #map :global(.rowsub) { font-size: 12px; fill: var(--mute); }
-  #map :global(.sep) { stroke: var(--line); stroke-dasharray: 2 4; }
-  #map :global(.node) { cursor: pointer; outline: none; }
-  #map :global(.node:focus-visible rect), #map :global(.node:focus-visible circle) { stroke: var(--ink); stroke-width: 3; }
-  #map :global(.nt) { font-size: 13px; fill: #fff; font-weight: 500; pointer-events: none; }
-  #map :global(.gl) { font-size: 12px; fill: var(--mute); pointer-events: none; }
-  #map :global(.gl.ex) { font-size: 13.5px; fill: var(--ink); font-weight: 700; }
-  #map :global(.lk) { fill: none; stroke: var(--mute); stroke-width: 1.5; opacity: .55; }
-  #map :global(.lk.weak) { stroke-dasharray: 4 4; }
-  #map :global(.lk.strong) { stroke: var(--ink); stroke-width: 2.5; opacity: .8; }
-  #map :global(.lk.tagl) { stroke: var(--line); opacity: 1; }
-  #map :global(.ax-themes) { fill: var(--hl); }
-  #map :global(.ax-topics) { fill: var(--mv); }
-  #map :global(.ax-companies) { fill: #a88b62; }
-  #map :global(.ax-markets) { fill: #857a9e; }
-  #map :global(.ax-regions) { fill: #7e8c63; }
-  #map:global(.dim) :global(.node:not(.hi)) { opacity: .2; }
-  #map:global(.dim) :global(.lk:not(.hi)) { opacity: .12; }
-  #map :global(.node.sel rect), #map :global(.node.sel circle) { stroke: var(--ink); stroke-width: 3; }
-  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  #v1 { position: relative; }
+  #world { position: relative; }
+  #world :global(#arrows) { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+  #world :global(.arr) { fill: none; stroke: var(--acc); stroke-width: 1.6; opacity: .5; }
+  #world :global(.arr.hi) { opacity: 1; stroke-width: 2.2; }
+  #world :global(.arr.lo) { opacity: .12; }
+  #world :global(.ahead) { fill: var(--acc); }
+  #world :global(.sector) { margin-bottom: 36px; }
+  #world :global(.sgrid) { padding-top: 22px; }
+  #world :global(.sector h2) { font-size: 14px; color: var(--mute); font-weight: 500; margin: 0 0 10px; }
+  #world :global(.sgrid) { display: grid; grid-template-columns: repeat(auto-fill, 200px); gap: 24px 56px; }
+  #world :global(.ind) { font: inherit; display: flex; flex-direction: column; justify-content: center; gap: 4px;
+    width: 200px; height: 96px; padding: 12px 16px; border-radius: 10px; cursor: pointer; text-align: left;
+    background: var(--card); border: 1px solid var(--line); color: var(--ink); position: relative; z-index: 1; }
+  #world :global(.ind:hover), #world :global(.ind:focus-visible) { border-color: var(--acc); outline: none; }
+  #world :global(.iname) { font-weight: 700; font-size: 17px; }
+  #world :global(.icount) { font-size: 13px; color: var(--acc); }
+  #world :global(.ind.empty) { border-style: dashed; color: var(--mute); background: transparent; }
+  #world :global(.ind.empty .icount) { color: var(--mute); }
+  #tip { position: absolute; z-index: 5; width: 240px; background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    box-shadow: 0 6px 24px rgb(0 0 0 / .08); padding: 12px 14px; font-size: 14px; pointer-events: none; }
+  #tip :global(.th) { font-weight: 700; margin-bottom: 6px; }
+  #tip :global(ul) { list-style: none; margin: 0; padding: 0; }
+  #tip :global(li) { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-top: 1px solid var(--line); }
+  #tip :global(p) { margin: 0; }
+  #tip :global(.tf) { margin-top: 8px; font-size: 12.5px; color: var(--mute); }
+
+  #v2 :global(.vc) { display: grid; grid-template-columns: 112px minmax(0, 1fr) 112px; gap: 16px; align-items: start; margin-top: 18px; }
+  @media (max-width: 760px) { #v2 :global(.vc) { grid-template-columns: minmax(0, 1fr); } }
+  #v2 :global(.side) { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 14px; padding-top: 4px; }
+  #v2 :global(.sh) { font-size: 12.5px; color: var(--mute); }
+  #v2 :global(.chain) { overflow-x: auto; display: flex; flex-direction: column; gap: 14px; padding-bottom: 6px; }
+  #v2 :global(.cols) { display: grid; gap: 8px; grid-auto-flow: row dense; }
+  #v2 :global(.colh) { background: var(--panel); border-radius: 6px; padding: 8px 10px; font-size: 13.5px; font-weight: 700; text-align: center; position: relative;
+    display: flex; align-items: center; justify-content: center; min-height: 40px; }
+  #v2 :global(.to) { position: absolute; right: -9px; top: 50%; transform: translateY(-50%); color: var(--mute); font-weight: 400; z-index: 1; }
+  #v2 :global(.lh) { font-size: 12.5px; color: var(--mute); margin-bottom: 6px; }
+  #v2 :global(.kid) { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 8px; min-height: 64px;
+    background: var(--accs); border: 1px solid transparent; color: var(--ink); }
+  #v2 :global(.kid:hover) { border-color: var(--acc); text-decoration: none; }
+  #v2 :global(.kid.empty) { background: transparent; border: 1px dashed var(--line); color: var(--mute); }
+  #v2 :global(.kname) { font-weight: 700; }
+  #v2 :global(.kcount) { font-size: 12.5px; color: var(--acc); }
+  #v2 :global(.kid.empty .kcount) { color: var(--mute); }
+  #v2 :global(.bar) { background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--acc); border-radius: 8px;
+    padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; min-height: 112px; }
+  #v2 :global(.btitle) { font-weight: 700; color: var(--ink); }
+  #v2 :global(.bsecs) { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13px; }
+  #v2 :global(.bmeta) { margin-top: auto; font-size: 12.5px; color: var(--mute); display: flex; gap: 12px; }
+  #v2 :global(.none) { color: var(--mute); padding: 18px; text-align: center; border: 1px dashed var(--line); border-radius: 8px; font-size: 14px; }
+  .small { font-size: 13px; margin-top: 16px; }
 </style>

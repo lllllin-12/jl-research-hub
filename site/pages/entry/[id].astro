@@ -11,7 +11,7 @@ const rel = related(e);
 ---
 <Base title={e.short_title ?? e.title}>
   <div class="crumbs">
-    {ind?.sector} ／ {chain.map((i, n) => <>{n > 0 && ' ／ '}<a href={u(`industries/${i.id}/`)}>{i.name}</a></>)}
+    {ind?.sector} ／ {chain.map((i, n) => <>{n > 0 && ' ／ '}<a href={u(`map/#ind-${i.id}`)}>{i.name}</a></>)}
   </div>
   <h1>{e.title}</h1>
   <p class="lead">{e.summary}</p>

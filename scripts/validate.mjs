@@ -7,7 +7,7 @@ import { loadCatalog, allThemes } from './catalog.mjs';
 const { root, taxonomy, companies, industries, explainers } = loadCatalog();
 const errors = [];
 const warns = [];
-const RESERVED = new Set(['explainers', 'industries', 'tags', 'map', 'entry', '_astro']);
+const RESERVED = new Set(['explainers', 'industries', 'tags', 'map', 'entry', 'assets', '_astro']);
 const companyNames = new Set(companies.flatMap((c) => [c.name, ...(c.aliases ?? [])]));
 const ids = new Set(explainers.map((e) => e.id));
 
@@ -19,6 +19,20 @@ for (const [id, ind] of Object.entries(industries)) {
   if (!taxonomy.sectors.includes(ind.sector)) errors.push(`${where}：sector「${ind.sector}」不在大類清單`);
   if (ind.parent && !industries[ind.parent]) errors.push(`${where}：parent「${ind.parent}」不存在`);
   if (!Array.isArray(ind.stages) || !ind.stages.length) errors.push(`${where}：stages 至少要一個階段`);
+  const parent = ind.parent ? industries[ind.parent] : null;
+  if (parent) {
+    if (!ind.parent_stages?.length) warns.push(`${where}：沒有設定 parent_stages，地圖會放在上層價值鏈的全部階段`);
+    for (const s of ind.parent_stages ?? [])
+      if (!parent.stages?.includes(s)) errors.push(`${where}：parent_stages「${s}」不在 ${ind.parent} 的 stages`);
+    if (parent.sector !== ind.sector) errors.push(`${where}：sector 要和上層產業 ${ind.parent} 相同`);
+  }
+  let depth = 1, cur = ind, seen = new Set([id]);
+  while (cur.parent && industries[cur.parent]) {
+    if (seen.has(cur.parent)) { errors.push(`${where}：parent 形成循環`); break; }
+    seen.add(cur.parent); cur = industries[cur.parent]; depth++;
+  }
+  if (depth > 3) errors.push(`${where}：產業最多 3 層（主、次、子）`);
+  for (const t of ind.supplies_to ?? []) if (!industries[t]) errors.push(`${where}：supplies_to「${t}」不存在`);
 }
 
 const checkList = (where, field, values, allowed) => {
