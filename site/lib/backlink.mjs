@@ -23,6 +23,9 @@ export default function backlink() {
   <a href="${base}entry/${e.id}/" style="padding:10px 14px;border-radius:999px;background:#fff;color:#4a6585;text-decoration:none;border:1px solid #d5dae1;box-shadow:0 2px 10px rgb(0 0 0/.12)">資料卡</a>
 </div>
 <style>@media print{#jl-hub-nav{display:none}}</style>`;
+          // 沿用總站選的深淺色
+          const theme = `<script>try{const t=localStorage.getItem('jl-theme');if(t==='light'||t==='dark')document.documentElement.style.colorScheme=t}catch(e){}</script>`;
+          html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + theme) : theme + html;
           html = /<\/body>/i.test(html) ? html.replace(/<\/body>/i, nav + '\n</body>') : html + nav;
           fs.writeFileSync(file, html);
         }

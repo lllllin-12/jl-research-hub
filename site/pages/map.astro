@@ -24,6 +24,7 @@ const data = { inds, exs, sectors };
     <p class="lead">每一塊是一個主產業，箭頭代表供應關係，虛線框是還沒有講義的產業。點進產業看它的價值鏈和底下的次產業。</p>
     <div id="world"></div>
     <div id="tip" role="tooltip" hidden></div>
+    <div id="veil" aria-hidden="true"></div>
   </div>
   <div id="v2" hidden></div>
 
@@ -96,8 +97,25 @@ const data = { inds, exs, sectors };
         p.setAttribute('d', d);
         p.setAttribute('marker-end', 'url(#ah)');
         p.setAttribute('class', 'arr' + (hi ? (hi === from || hi === to ? ' hi' : ' lo') : ''));
-        svg.appendChild(p);
+        if (hi && (hi === from || hi === to)) svg.appendChild(p); else svg.prepend(p);
       }
+    }
+    // 懸停時：背景加遮罩，只讓自己和有供應關係的主產業、連線浮在遮罩上
+    const veil = document.getElementById('veil');
+    function focusOn(id) {
+      const rel = new Set([id]);
+      for (const [a, b] of rolledLinks(mains.map((m) => m.id))) { if (a === id) rel.add(b); if (b === id) rel.add(a); }
+      world.classList.add('focus');
+      veil.classList.add('on');
+      for (const el of world.querySelectorAll('.ind')) {
+        el.classList.toggle('lit', rel.has(el.dataset.id));
+        el.classList.toggle('self', el.dataset.id === id);
+      }
+    }
+    function unfocus() {
+      world.classList.remove('focus');
+      veil.classList.remove('on');
+      for (const el of world.querySelectorAll('.ind')) el.classList.remove('lit', 'self');
     }
     function showTip(btn) {
       const i = byId[btn.dataset.id];
@@ -113,8 +131,9 @@ const data = { inds, exs, sectors };
       tip.style.left = Math.max(0, left) + 'px';
       tip.style.top = (r.bottom - wr.top + 8) + 'px';
       drawArrows(i.id);
+      focusOn(i.id);
     }
-    function hideTip() { tip.hidden = true; tipFor = null; drawArrows(); }
+    function hideTip() { tip.hidden = true; tipFor = null; drawArrows(); unfocus(); }
     let tipFor = null;
     world.addEventListener('pointerover', (e) => { const b = e.target.closest('.ind'); if (b && e.pointerType === 'mouse') { tipFor = b.dataset.id; showTip(b); } });
     world.addEventListener('pointerout', (e) => { const b = e.target.closest('.ind'); if (b && e.pointerType === 'mouse' && !b.contains(e.relatedTarget)) hideTip(); });
@@ -187,7 +206,7 @@ const data = { inds, exs, sectors };
       const id = m ? decodeURIComponent(m[1]) : null;
       const ok = id && byId[id];
       v1.hidden = !!ok; v2.hidden = !ok;
-      tip.hidden = true; tipFor = null;
+      tip.hidden = true; tipFor = null; unfocus();
       if (ok) { drawIndustry(id); scrollTo(0, 0); } else drawWorld();
     }
     addEventListener('hashchange', route);
@@ -217,6 +236,15 @@ const data = { inds, exs, sectors };
   #world :global(.icount) { font-size: 13px; color: var(--acc); }
   #world :global(.ind.empty) { border-style: dashed; color: var(--mute); background: transparent; }
   #world :global(.ind.empty .icount) { color: var(--mute); }
+  #veil { position: fixed; inset: 0; background: light-dark(rgb(10 14 20 / .42), rgb(0 0 0 / .62)); opacity: 0; pointer-events: none; z-index: 3; transition: opacity .18s; }
+  #veil:global(.on) { opacity: 1; }
+  #world:global(.focus) :global(#arrows) { z-index: 4; }
+  #world:global(.focus) :global(.arr.lo) { opacity: 0; }
+  #world:global(.focus) :global(.arr.hi) { stroke-width: 2.6; }
+  #world:global(.focus) :global(.ind.lit) { z-index: 4; border: 2px solid var(--acc); box-shadow: 0 0 0 4px var(--accs); }
+  #world:global(.focus) :global(.ind.lit.empty) { background: var(--bg); }
+  #world:global(.focus) :global(.ind.self) { box-shadow: 0 0 0 5px var(--accs), 0 8px 24px rgb(0 0 0 / .18); }
+  @media (prefers-reduced-motion: reduce) { #veil { transition: none; } }
   #tip { position: absolute; z-index: 5; width: 240px; background: var(--card); border: 1px solid var(--line); border-radius: 10px;
     box-shadow: 0 6px 24px rgb(0 0 0 / .08); padding: 12px 14px; font-size: 14px; pointer-events: none; }
   #tip :global(.th) { font-weight: 700; margin-bottom: 6px; }
