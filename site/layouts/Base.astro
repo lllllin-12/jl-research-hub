@@ -115,19 +115,20 @@ const nav = [
   .wrap { max-width: 1680px; margin: 0 auto; padding: 0 clamp(16px, 2.5vw, 40px); }
   .top { border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 10; }
   .top-in { display: flex; align-items: center; gap: 24px; height: 56px; }
-  .brand { font-weight: 700; color: var(--ink); font-size: 17px; }
+  .brand { font-weight: 600; color: var(--ink); font-size: 17px; }
   nav { display: flex; gap: 4px; flex-wrap: wrap; }
-  nav a { color: var(--mute); padding: 6px 10px; border-radius: 6px; font-size: 15px; }
-  .theme { margin-left: auto; font: inherit; font-size: 13.5px; padding: 6px 12px; border-radius: 999px; cursor: pointer;
+  nav a { color: var(--mute); padding: 6px 10px; border-radius: 3px; font-size: 15px; }
+  .theme { margin-left: auto; font: inherit; font-size: 13.5px; padding: 6px 12px; border-radius: 3px; cursor: pointer;
     border: 1px solid var(--line); background: var(--card); color: var(--mute); white-space: nowrap; }
   .theme:hover { color: var(--ink); border-color: var(--mute); }
   nav a.on, nav a:hover { color: var(--ink); background: var(--panel); text-decoration: none; }
   main { padding-top: 28px; padding-bottom: 60px; min-height: 70vh; }
+  h1, h2, h3, strong, b { font-weight: 600; }
   h1 { font-size: 26px; margin: 0 0 6px; line-height: 1.35; }
   h2 { font-size: 19px; margin: 32px 0 10px; }
   .lead { color: var(--mute); margin: 0 0 24px; }
   .foot { color: var(--mute); font-size: 13px; padding-top: 24px; padding-bottom: 24px; border-top: 1px solid var(--line); }
-  .chip { display: inline-block; font-size: 12.5px; padding: 1px 8px; border-radius: 999px;
+  .chip { display: inline-block; font-size: 12.5px; padding: 1px 8px; border-radius: 2px;
     background: var(--panel); color: var(--ink); border: 1px solid var(--line); margin: 0 4px 4px 0; white-space: nowrap; }
   a.chip:hover { border-color: var(--mv); text-decoration: none; }
   .chip.ind { background: var(--accs); border-color: transparent; color: var(--acc); }
@@ -135,7 +136,7 @@ const nav = [
   .muted { color: var(--mute); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); grid-auto-rows: 1fr; gap: 16px; }
   /* 卡片：固定高度與固定排版 */
-  .card { border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 16px 18px;
+  .card { border: 1px solid var(--line); background: var(--card); border-radius: 3px; padding: 16px 18px;
     display: grid; grid-template-rows: 26px 48px 72px 26px 20px; row-gap: 10px; align-content: start; height: 266px; }
   .card .tags { display: flex; flex-wrap: nowrap; gap: 4px; align-items: center; min-width: 0; position: relative; }
   .card .tags .chip { margin: 0; flex: none; }
@@ -149,10 +150,10 @@ const nav = [
   .card .meta a { margin-left: auto; }
   /* 標籤太多時的「…」與懸浮清單 */
   .more { position: relative; flex: none; }
-  .more > button { font: inherit; font-size: 12.5px; padding: 1px 8px; border-radius: 999px; cursor: default;
+  .more > button { font: inherit; font-size: 12.5px; padding: 1px 8px; border-radius: 2px; cursor: default;
     background: var(--panel); color: var(--mute); border: 1px solid var(--line); }
   .more .pop { display: none; position: absolute; left: 0; top: calc(100% + 6px); z-index: 20; width: max-content; max-width: 260px;
-    padding: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgb(0 0 0 / .12);
+    padding: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 3px; box-shadow: 0 2px 6px rgb(0 0 0 / .06);
     flex-wrap: wrap; gap: 4px; }
   .more .pop .chip { display: inline-block !important; margin: 0; }
   .more:hover .pop, .more:focus-within .pop { display: flex; }
