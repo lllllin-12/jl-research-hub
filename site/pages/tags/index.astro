@@ -1,0 +1,15 @@
+---
+import Base from '../../layouts/Base.astro';
+import { AXES, tagIndex, tagUrl } from '../../lib/data.js';
+const idx = tagIndex();
+---
+<Base title="標籤" active="tags">
+  <h1>標籤</h1>
+  <p class="lead">點任一標籤，看所有用到它的講義。</p>
+  {Object.entries(AXES).map(([axis, label]) => idx[axis].length > 0 && (
+    <section>
+      <h2>{label}</h2>
+      <div>{idx[axis].map(([v, n]) => <a class="chip" href={tagUrl(axis, v)}>{v} <span class="muted">{n}</span></a>)}</div>
+    </section>
+  ))}
+</Base>

@@ -1,0 +1,22 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Card from '../../../components/Card.astro';
+import { AXES, tagIndex, explainers, slug, companyInfo, u } from '../../../lib/data.js';
+export function getStaticPaths() {
+  const idx = tagIndex();
+  return Object.keys(AXES).flatMap((axis) =>
+    idx[axis].map(([v]) => ({ params: { axis, value: slug(v) }, props: { axis, v } })));
+}
+const { axis, v } = Astro.props;
+const list = explainers.filter((e) => e[axis].includes(v));
+const c = axis === 'companies' ? companyInfo(v) : null;
+---
+<Base title={v} active="tags">
+  <div class="crumbs"><a href={u('tags/')}>標籤</a> ／ {AXES[axis]}</div>
+  <h1>{v}</h1>
+  <p class="lead">
+    {c && <>{c.country}{c.ticker && `・${c.ticker}`}{c.aliases?.length ? `・又名 ${c.aliases.join('、')}` : ''}<br /></>}
+    {list.length} 份講義
+  </p>
+  <div class="grid">{list.map((e) => <Card e={e} />)}</div>
+</Base>

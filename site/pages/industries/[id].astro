@@ -1,0 +1,42 @@
+---
+import Base from '../../layouts/Base.astro';
+import Card from '../../components/Card.astro';
+import { industries, industryChain, explainers, explainerUrl, u } from '../../lib/data.js';
+export function getStaticPaths() {
+  return Object.keys(industries).map((id) => ({ params: { id } }));
+}
+const { id } = Astro.params;
+const ind = industries[id];
+const chain = industryChain(industries, id);
+const kids = Object.values(industries).filter((i) => i.parent === id);
+const own = explainers.filter((e) => e.industry === id);
+const sub = explainers.filter((e) => e.industry !== id && industryChain(industries, e.industry).some((i) => i.id === id));
+---
+<Base title={ind.name} active="industries">
+  <div class="crumbs">{ind.sector} ／ {chain.slice(0, -1).map((i) => <><a href={u(`industries/${i.id}/`)}>{i.name}</a> ／ </>)}{ind.name}</div>
+  <h1>{ind.name}</h1>
+  {ind.description && <p class="lead">{ind.description}</p>}
+  {kids.length > 0 && <p>子產業：{kids.map((k) => <a class="chip ind" href={u(`industries/${k.id}/`)}>{k.name}</a>)}</p>}
+
+  {own.length > 0 && <>
+    <h2>價值鏈</h2>
+    <div class="chain">
+      {ind.stages.map((s) => (
+        <div class="stage">
+          <div class="sn">{s}</div>
+          {own.filter((e) => e.stages.includes(s)).map((e) => <a href={explainerUrl(e)}>{e.short_title ?? e.title}</a>)}
+        </div>
+      ))}
+    </div>
+  </>}
+
+  <h2>講義</h2>
+  {own.length + sub.length === 0 && <p class="muted">這個產業還沒有講義。</p>}
+  <div class="grid">{[...own, ...sub].map((e) => <Card e={e} />)}</div>
+</Base>
+<style>
+  .chain { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; }
+  .stage { flex: 1 0 140px; border: 1px solid var(--line); border-radius: 8px; padding: 10px; background: var(--panel);
+    display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; position: relative; }
+  .sn { font-weight: 700; font-size: 14px; }
+</style>

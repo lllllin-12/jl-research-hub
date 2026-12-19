@@ -1,0 +1,61 @@
+---
+import Base from '../../layouts/Base.astro';
+import { explainers, industries, industryChain, related, AXES, tagUrl, explainerUrl, entryUrl, companyInfo, u } from '../../lib/data.js';
+export function getStaticPaths() {
+  return explainers.map((e) => ({ params: { id: e.id }, props: { e } }));
+}
+const { e } = Astro.props;
+const chain = industryChain(industries, e.industry);
+const ind = industries[e.industry];
+const rel = related(e);
+---
+<Base title={e.short_title ?? e.title}>
+  <div class="crumbs">
+    {ind?.sector} ／ {chain.map((i, n) => <>{n > 0 && ' ／ '}<a href={u(`industries/${i.id}/`)}>{i.name}</a></>)}
+  </div>
+  <h1>{e.title}</h1>
+  <p class="lead">{e.summary}</p>
+  <p><a class="open" href={explainerUrl(e)}>開啟講義 →</a></p>
+
+  <h2>資料卡</h2>
+  <table class="t">
+    <tr><th>發布</th><td>{e.published}{e.updated && e.updated !== e.published && `（最後更新 ${e.updated}）`}</td></tr>
+    {ind && <tr><th>價值鏈階段</th><td>
+      {ind.stages.map((s) => <span class={`stage ${e.stages.includes(s) ? 'on' : ''}`}>{s}</span>)}
+    </td></tr>}
+    {Object.entries(AXES).map(([axis, label]) => e[axis].length > 0 && (
+      <tr><th>{label}</th><td>{e[axis].map((v) => {
+        const c = axis === 'companies' ? companyInfo(v) : null;
+        return <a class="chip" href={tagUrl(axis, v)} title={c ? `${c.country} ${c.ticker ?? ''}` : ''}>{v}</a>;
+      })}</td></tr>
+    ))}
+  </table>
+
+  {e.sections.length > 0 && <>
+    <h2>段落</h2>
+    <ol class="secs">{e.sections.map((s) => <li><a href={explainerUrl(e, s.id)}>{s.title}</a></li>)}</ol>
+  </>}
+
+  <h2>相關講義</h2>
+  {rel.length === 0
+    ? <p class="muted">目前還沒有相關講義。之後上架的講義若有共用的技術、公司或主題，會自動出現在這裡。</p>
+    : <table class="t">
+        {rel.map((r) => (
+          <tr>
+            <th>{r.label}</th>
+            <td><a href={explainerUrl(r.e, r.section)}>{r.e.short_title ?? r.e.title}</a>
+              {r.note && <span class="muted">　{r.note}</span>}
+              <a class="muted small" href={entryUrl(r.e)}>　資料卡</a></td>
+          </tr>
+        ))}
+      </table>}
+</Base>
+<style>
+  .open { display: inline-block; background: var(--acc); color: #fff; padding: 8px 16px; border-radius: 8px; font-weight: 500; }
+  .open:hover { text-decoration: none; opacity: .9; }
+  .stage { display: inline-block; font-size: 12.5px; padding: 1px 8px; margin: 0 4px 4px 0; border-radius: 4px;
+    color: var(--mute); border: 1px dashed var(--line); }
+  .stage.on { color: var(--hl); background: var(--hls); border: 1px solid transparent; font-weight: 500; }
+  .secs { margin: 0; padding-left: 22px; }
+  .small { font-size: 13px; }
+</style>

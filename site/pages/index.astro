@@ -1,0 +1,89 @@
+---
+import Base from '../layouts/Base.astro';
+import Card from '../components/Card.astro';
+import { explainers, industries, industryChain, taxonomy, allThemes } from '../lib/data.js';
+
+// 給篩選用的精簡資料
+const rows = explainers.map((e) => ({
+  id: e.id,
+  sector: industries[e.industry]?.sector,
+  inds: industryChain(industries, e.industry).map((i) => i.id),
+  themes: e.themes, markets: e.markets, regions: e.regions, tier: e.tier,
+  published: e.published, updated: e.updated ?? e.published,
+  text: [e.title, e.short_title, e.summary, ...e.topics, ...e.companies].join(' ').toLowerCase(),
+}));
+const used = (k) => [...new Set(explainers.flatMap((e) => e[k]))];
+const sectorsUsed = taxonomy.sectors.filter((s) => rows.some((r) => r.sector === s));
+const filters = [
+  ['sector', '大類', sectorsUsed.map((s) => [s, s])],
+  ['inds', '產業', Object.values(industries).filter((i) => rows.some((r) => r.inds.includes(i.id))).map((i) => [i.id, i.name])],
+  ['themes', '主題趨勢', allThemes(taxonomy).filter((t) => used('themes').includes(t)).map((t) => [t, t])],
+  ['markets', '終端市場', used('markets').map((t) => [t, t])],
+  ['regions', '地區', used('regions').map((t) => [t, t])],
+  ['tier', '層級', taxonomy.tiers.filter((t) => used('tier').includes(t)).map((t) => [t, t])],
+];
+---
+<Base title="文章總覽" active="home">
+  <h1>文章總覽</h1>
+  <p class="lead">共 {explainers.length} 份研究講義，可依產業、主題與地區篩選。</p>
+
+  <div class="bar">
+    <input id="q" type="search" placeholder="搜尋標題、技術、公司…" />
+    {filters.map(([key, label, opts]) => (
+      <select data-key={key}>
+        <option value="">{label}：全部</option>
+        {opts.map(([v, l]) => <option value={v}>{l}</option>)}
+      </select>
+    ))}
+    <select id="sort">
+      <option value="new">最新發布</option>
+      <option value="old">最早發布</option>
+      <option value="upd">最近更新</option>
+    </select>
+  </div>
+  <p id="count" class="muted"></p>
+
+  <div class="grid" id="list">
+    {explainers.map((e) => <div data-id={e.id}><Card e={e} /></div>)}
+  </div>
+  <p id="empty" class="muted" hidden>沒有符合條件的講義。</p>
+
+  <script type="application/json" id="rows" set:html={JSON.stringify(rows)} />
+  <script>
+    const rows = JSON.parse(document.getElementById('rows').textContent);
+    const list = document.getElementById('list');
+    const nodes = Object.fromEntries([...list.children].map((n) => [n.dataset.id, n]));
+    const q = document.getElementById('q');
+    const sort = document.getElementById('sort');
+    const selects = [...document.querySelectorAll('select[data-key]')];
+    // 網址參數可預先套用篩選，例如 ?themes=AI 與算力
+    const params = new URLSearchParams(location.search);
+    for (const s of selects) if (params.get(s.dataset.key)) s.value = params.get(s.dataset.key);
+    if (params.get('q')) q.value = params.get('q');
+
+    function apply() {
+      const text = q.value.trim().toLowerCase();
+      const active = selects.filter((s) => s.value).map((s) => [s.dataset.key, s.value]);
+      let shown = rows.filter((r) =>
+        (!text || r.text.includes(text)) &&
+        active.every(([k, v]) => (Array.isArray(r[k]) ? r[k].includes(v) : r[k] === v)));
+      const key = sort.value === 'upd' ? 'updated' : 'published';
+      shown.sort((a, b) => (b[key] || '').localeCompare(a[key] || ''));
+      if (sort.value === 'old') shown.reverse();
+      for (const n of Object.values(nodes)) n.hidden = true;
+      for (const r of shown) { nodes[r.id].hidden = false; list.appendChild(nodes[r.id]); }
+      document.getElementById('count').textContent = `顯示 ${shown.length} / ${rows.length} 份`;
+      document.getElementById('empty').hidden = shown.length > 0;
+    }
+    [q, sort, ...selects].forEach((el) => el.addEventListener('input', apply));
+    apply();
+  </script>
+</Base>
+
+<style>
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .bar input, .bar select { font: inherit; font-size: 14px; padding: 6px 10px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+  .bar input { flex: 1 1 220px; }
+  #count { font-size: 13px; margin: 4px 0 14px; }
+</style>

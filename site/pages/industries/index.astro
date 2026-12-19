@@ -1,0 +1,35 @@
+---
+import Base from '../../layouts/Base.astro';
+import { industries, explainers, taxonomy, u } from '../../lib/data.js';
+const all = Object.values(industries);
+const count = (id) => {
+  const ids = new Set([id]);
+  let grew = true;
+  while (grew) { grew = false; for (const i of all) if (i.parent && ids.has(i.parent) && !ids.has(i.id)) { ids.add(i.id); grew = true; } }
+  return explainers.filter((e) => ids.has(e.industry)).length;
+};
+const children = (pid) => all.filter((i) => (i.parent ?? null) === pid);
+const sectors = taxonomy.sectors.filter((s) => all.some((i) => i.sector === s));
+---
+<Base title="產業" active="industries">
+  <h1>產業</h1>
+  <p class="lead">依 GICS 大類分組，產業可以有上層產業。數字是包含子產業的講義數。</p>
+  {sectors.map((s) => (
+    <section>
+      <h2>{s}</h2>
+      <ul class="tree">
+        {children(null).filter((i) => i.sector === s).map(function render(i) {
+          const kids = children(i.id);
+          return <li><a href={u(`industries/${i.id}/`)}>{i.name}</a> <span class="muted">{count(i.id)}</span>
+            {kids.length > 0 && <ul>{kids.map(render)}</ul>}</li>;
+        })}
+      </ul>
+    </section>
+  ))}
+</Base>
+<style>
+  .tree, .tree ul { list-style: none; padding-left: 18px; margin: 4px 0; }
+  .tree { padding-left: 0; }
+  .tree li { margin: 4px 0; }
+  .tree ul { border-left: 1px solid var(--line); }
+</style>

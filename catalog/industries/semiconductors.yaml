@@ -1,0 +1,6 @@
+# 產業定義檔。id 就是檔名，也是 explainers/ 底下的資料夾名稱。
+name: 半導體
+sector: 資訊科技
+parent: null            # 上層產業的 id；最上層填 null
+description: 晶片設計、製造、封測與其上下游。
+stages: [材料, 設備, IC 設計, 晶圓製造, 封裝測試]

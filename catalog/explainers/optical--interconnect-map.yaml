@@ -1,0 +1,26 @@
+# 檔名 = <產業 id>--<講義資料夾名>，講義原檔放在 explainers/optical/interconnect-map/
+title: 一個 bit 從 GPU 走到交換器：光通訊實體連線地圖
+short_title: 光通訊實體連線圖解
+published: 2026-12-02
+updated: 2026-12-19
+summary: 從 NVL72 機櫃到十萬顆 GPU 叢集，拆解光通訊的實體連線、零件數量與規格演進，最後接回每個零件在不同技術路線下的產業動能。
+tier: [中游, 下游]
+stages: [晶片, 光學元件與連接器, 光模組與 CPO 封裝, 交換器與系統, 資料中心佈建]
+themes: [AI 與算力, 能源轉型與電力需求]
+markets: [AI 資料中心]
+regions: [台灣, 美國, 中國]
+topics: [CPO, 可插拔光模組, DSP, 雷射, FAU, 光纖接頭, NVL72, SuperPOD, scale-up, scale-out]
+companies: [NVIDIA, Broadcom, Marvell, 中際旭創, 新易盛, Coherent, Lumentum, Corning, US Conec, Senko, 台積電, 日月光, 聯亞, 華星光, 上詮, 波若威, 光聖]
+sections:
+  - { id: rack, title: 一個 NVL72 機櫃：機櫃內走銅，機櫃外走光 }
+  - { id: route, title: 一個 bit 的旅程 }
+  - { id: switch, title: 拆一台交換器 }
+  - { id: calc, title: 算數量：從 1 個機櫃疊到 10 萬顆 GPU }
+  - { id: scaleup, title: scale-up 也走光 }
+  - { id: timeline, title: 規格演進時間軸 }
+  - { id: industry, title: 接回產業動能 }
+  - { id: glossary, title: 名詞對照表 }
+links: []
+# 範例：
+# links:
+#   - { to: semiconductors--cowos, type: related, note: CPO 的封裝製程, from_section: switch, to_section: process }

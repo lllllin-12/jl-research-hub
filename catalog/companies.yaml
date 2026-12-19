@@ -1,0 +1,19 @@
+# 公司名冊。資料卡的 companies 只寫 name，其他資訊統一記在這裡。
+# ticker 格式：市場代號:股票代號；未上市留空。
+- { name: NVIDIA, country: 美國, ticker: "NASDAQ:NVDA" }
+- { name: Broadcom, country: 美國, ticker: "NASDAQ:AVGO" }
+- { name: Marvell, country: 美國, ticker: "NASDAQ:MRVL" }
+- { name: Coherent, country: 美國, ticker: "NYSE:COHR" }
+- { name: Lumentum, country: 美國, ticker: "NASDAQ:LITE" }
+- { name: Corning, country: 美國, ticker: "NYSE:GLW" }
+- { name: US Conec, country: 美國, ticker: "" }
+- { name: Senko, country: 日本, ticker: "" }
+- { name: 中際旭創, country: 中國, ticker: "SZSE:300308", aliases: [Innolight] }
+- { name: 新易盛, country: 中國, ticker: "SZSE:300502", aliases: [Eoptolink] }
+- { name: 台積電, country: 台灣, ticker: "TWSE:2330", aliases: [TSMC] }
+- { name: 日月光, country: 台灣, ticker: "TWSE:3711", aliases: [ASE] }
+- { name: 聯亞, country: 台灣, ticker: "TPEx:3081", aliases: [LandMark] }
+- { name: 華星光, country: 台灣, ticker: "TPEx:4979" }
+- { name: 上詮, country: 台灣, ticker: "TPEx:3363" }
+- { name: 波若威, country: 台灣, ticker: "TPEx:3163" }
+- { name: 光聖, country: 台灣, ticker: "TWSE:6442" }
