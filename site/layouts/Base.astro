@@ -54,6 +54,32 @@ const nav = [
       });
     }
   </script>
+  <script is:inline>
+    {
+      // 一行放不下的標籤收進「…」，滑鼠移到「…」再顯示
+      const fit = () => {
+        for (const row of document.querySelectorAll('.tags.fit')) {
+          if (!row.clientWidth) continue;
+          row.querySelector(':scope > .more')?.remove();
+          const chips = [...row.querySelectorAll(':scope > .chip')];
+          chips.forEach((c) => c.classList.remove('hide'));
+          if (row.scrollWidth <= row.clientWidth + 1) continue;
+          const more = document.createElement('span');
+          more.className = 'more';
+          more.innerHTML = '<button type="button" aria-label="更多標籤">…</button><span class="pop"></span>';
+          row.appendChild(more);
+          const hidden = [];
+          while (row.scrollWidth > row.clientWidth + 1 && chips.length > 1) {
+            const c = chips.pop(); c.classList.add('hide'); hidden.unshift(c);
+          }
+          more.querySelector('.pop').append(...hidden.map((c) => { const k = c.cloneNode(true); k.classList.remove('hide'); return k; }));
+        }
+      };
+      addEventListener('load', fit);
+      document.fonts?.ready.then(fit);
+      let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(fit, 120); });
+    }
+  </script>
   <footer class="wrap foot">© 2026 lllllin12，保留所有權利，引用請註明出處。</footer>
 </body>
 </html>
@@ -104,19 +130,29 @@ const nav = [
   .chip.theme { background: var(--hls); border-color: transparent; color: var(--hl); }
   .muted { color: var(--mute); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); grid-auto-rows: 1fr; gap: 16px; }
-  /* 卡片固定高度：標題 2 行、摘要 3 行、標籤 1 行，超出就截斷 */
+  /* 卡片：固定高度與固定排版 */
   .card { border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 16px 18px;
-    display: flex; flex-direction: column; gap: 8px; height: 100%; min-height: 292px; overflow: hidden; }
-  .card .tags { height: 26px; overflow: hidden; }
-  .card .tags .chip { margin-bottom: 0; }
-  .card h3 { margin: 0; font-size: 17px; line-height: 1.4; height: 2.8em; overflow: hidden;
+    display: grid; grid-template-rows: 26px 2.8em 4.95em 26px 20px; row-gap: 10px; align-content: start; height: 268px; }
+  .card .tags { display: flex; flex-wrap: nowrap; gap: 4px; align-items: center; min-width: 0; position: relative; }
+  .card .tags .chip { margin: 0; flex: none; }
+  .card .tags .chip.hide { display: none; }
+  .card h3 { margin: 0; font-size: 17px; line-height: 1.4; overflow: hidden;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-  .card .sum { height: 4.95em; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.65; }
-  .card .meta { margin-top: auto; flex-wrap: nowrap; }
-  .card .meta a { margin-left: auto; white-space: nowrap; }
   .card h3 a { color: var(--ink); }
-  .card .sum { margin: 0; font-size: 14.5px; color: var(--mute); }
-  .card .meta { font-size: 13px; color: var(--mute); display: flex; gap: 12px; flex-wrap: wrap; }
+  .card .sum { margin: 0; font-size: 14.5px; color: var(--mute); line-height: 1.65; overflow: hidden;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+  .card .meta { font-size: 13px; color: var(--mute); display: flex; gap: 14px; align-items: center; white-space: nowrap; line-height: 20px; }
+  .card .meta a { margin-left: auto; }
+  /* 標籤太多時的「…」與懸浮清單 */
+  .more { position: relative; flex: none; }
+  .more > button { font: inherit; font-size: 12.5px; padding: 1px 8px; border-radius: 999px; cursor: default;
+    background: var(--panel); color: var(--mute); border: 1px solid var(--line); }
+  .more .pop { display: none; position: absolute; left: 0; top: calc(100% + 6px); z-index: 20; width: max-content; max-width: 260px;
+    padding: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgb(0 0 0 / .12);
+    flex-wrap: wrap; gap: 4px; }
+  .more .pop .chip { display: inline-block !important; margin: 0; }
+  .more:hover .pop, .more:focus-within .pop { display: flex; }
+  .more::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 8px; }
   .crumbs { font-size: 13.5px; color: var(--mute); margin-bottom: 8px; }
   table.t { border-collapse: collapse; width: 100%; font-size: 14.5px; }
   table.t th, table.t td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }

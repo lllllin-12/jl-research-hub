@@ -3,17 +3,18 @@ import { industries, industryChain, entryUrl, explainerUrl, tagUrl, u } from '..
 const { e } = Astro.props;
 const chain = industryChain(industries, e.industry);
 ---
+<!-- 每張卡片的排版固定：標籤列、標題 2 行、摘要 3 行、技術標籤列、日期列，位置都一樣 -->
 <article class="card">
-  <div class="tags">
+  <div class="tags fit">
     {chain.map((i) => <a class="chip ind" href={u(`map/#ind-${i.id}`)}>{i.name}</a>)}
     {e.themes.map((t) => <a class="chip theme" href={tagUrl('themes', t)}>{t}</a>)}
   </div>
   <h3><a href={explainerUrl(e)}>{e.short_title ?? e.title}</a></h3>
   <p class="sum">{e.summary}</p>
-  <div class="tags">{e.topics.slice(0, 6).map((t) => <a class="chip" href={tagUrl('topics', t)}>{t}</a>)}</div>
+  <div class="tags fit">{e.topics.map((t) => <a class="chip" href={tagUrl('topics', t)}>{t}</a>)}</div>
   <div class="meta">
-    <span>發布 {e.published}</span>
-    {e.updated && e.updated !== e.published && <span>更新 {e.updated}</span>}
-    <a href={entryUrl(e)}>資料卡與相關講義 →</a>
+    <span class="d">發布 {e.published}</span>
+    <span class="d">更新 {e.updated && e.updated !== e.published ? e.updated : '—'}</span>
+    <a href={entryUrl(e)}>資料卡 →</a>
   </div>
 </article>
