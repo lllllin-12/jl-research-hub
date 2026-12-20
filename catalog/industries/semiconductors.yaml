@@ -1,0 +1,6 @@
+name: 半導體
+sector: 資訊科技
+parent: null            # 上層產業的 id；最上層填 null
+description: 晶片設計、製造、封測與其上下游。
+stages: [材料, 設備, IC 設計, 晶圓製造, 封裝測試]
+supplies_to: []                     # 供應給哪些產業（產業 id），用來畫箭頭

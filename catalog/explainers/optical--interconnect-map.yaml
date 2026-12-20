@@ -1,0 +1,22 @@
+title: 光通訊實體連線圖解
+short_title: 光通訊實體連線圖解
+published: 2026-12-02
+updated: 2026-12-20
+summary: 從 NVL72 機櫃到十萬顆 GPU 叢集，拆解光通訊的實體連線、零件數量與規格演進，看 LPO、NPO、CPO 讓哪些零件變多、變密或消失。
+tier: [中游, 下游]
+stages: [晶片, 光學元件與連接器, 光模組與 CPO 封裝, 交換器與系統, 資料中心佈建]
+themes: [AI 與算力, 能源轉型與電力需求]
+markets: [AI 資料中心]
+regions: [台灣, 美國, 中國]
+topics: [CPO, NPO, LPO, 可插拔光模組, DSP, 雷射, FAU, 光纖接頭, 配線架, NVL72, SuperPOD, scale-up, scale-out]
+companies: [NVIDIA, Broadcom, Marvell, 中際旭創, 新易盛, Coherent, Lumentum, Corning, US Conec, Senko, 台積電, 日月光, 聯亞, 華星光, 上詮, 波若威, 光聖]
+sections:
+  - { id: rack, title: 機櫃總覽 }
+  - { id: route, title: 訊號路徑導覽 }
+  - { id: switch, title: CPO 交換器規格 }
+  - { id: calc, title: 連線數量跳升 }
+  - { id: scaleup, title: scale-up 導入 CPO }
+  - { id: timeline, title: 規格演進 }
+  - { id: industry, title: 產業動能 }
+  - { id: glossary, title: 附錄 }
+links: []
