@@ -3,7 +3,7 @@ import { industries, industryChain, entryUrl, explainerUrl, tagUrl, u } from '..
 const { e } = Astro.props;
 const chain = industryChain(industries, e.industry);
 ---
-<!-- 每張卡片的排版固定：標籤列、標題 2 行、摘要 3 行、技術標籤列、日期列，位置都一樣 -->
+{/* 每張卡片的排版固定：標籤列、標題 2 行、摘要 3 行、技術標籤列、日期列，位置都一樣 */}
 <article class="card">
   <div class="tags fit">
     {chain.map((i) => <a class="chip ind" href={u(`map/#ind-${i.id}`)}>{i.name}</a>)}

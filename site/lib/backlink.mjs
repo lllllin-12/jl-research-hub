@@ -45,7 +45,9 @@ n.querySelector('[data-back]').onclick=e=>{if(history.length>1&&document.referre
 n.querySelector('[data-top]').onclick=e=>{e.preventDefault();scrollTo({top:0,behavior:'smooth'});n.classList.remove('open')};})()</script>`;
           // 沿用總站選的深淺色
           const theme = `<script>try{const t=localStorage.getItem('jl-theme');if(t==='light'||t==='dark')document.documentElement.style.colorScheme=t}catch(e){}</script>`;
-          html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + theme) : theme + html;
+          // 不讓搜尋引擎收錄
+          const robots = /<meta[^>]+name=["']robots["']/i.test(html) ? '' : '<meta name="robots" content="noindex, nofollow">';
+          html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + robots + theme) : robots + theme + html;
           html = /<\/body>/i.test(html) ? html.replace(/<\/body>/i, nav + '\n</body>') : html + nav;
           fs.writeFileSync(file, html);
         }

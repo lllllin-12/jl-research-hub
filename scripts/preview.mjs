@@ -1,6 +1,6 @@
 // 建一份預覽用的網站（連結改成相對路徑），並列出要上傳的檔案。
 // 用法：npm run preview:build
-// 結果：dist-preview/ 資料夾，以及 dist-preview-files.json
+// 結果：dist-preview/ 資料夾，以及 dist-preview-files.json（建預覽頁用）
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
