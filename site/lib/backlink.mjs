@@ -28,7 +28,7 @@ export default function backlink() {
 </div>
 <style>
 #jl-hub-nav{position:fixed;right:16px;bottom:16px;z-index:2147483647;font:14px/1 'Noto Sans TC',Inter,sans-serif;
-  --c:light-dark(#fff9e8,#1a1e23);--l:light-dark(#e4d9be,#2c3138);--i:light-dark(#3a3329,#dfe2e6);--a:light-dark(#556a80,#8eaacb);--s:light-dark(#ede4cc,#232c37)}
+  --c:light-dark(#faf8f3,#1a1e23);--l:light-dark(#ddd7ca,#2c3138);--i:light-dark(#33302b,#dfe2e6);--a:light-dark(#526a84,#8eaacb);--s:light-dark(#e8e4da,#232c37)}
 #jl-hub-nav .jl-btn{width:40px;height:40px;border-radius:3px;border:1px solid var(--l);background:var(--c);color:var(--a);font-size:18px;cursor:pointer;display:block}
 #jl-hub-nav .jl-menu{position:absolute;right:0;bottom:100%;padding-bottom:8px;display:flex;flex-direction:column;gap:0;opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity .15s,transform .15s,visibility .15s}
 #jl-hub-nav .jl-menu a{display:block;white-space:nowrap;padding:10px 14px;min-width:96px;background:var(--c);color:var(--i);text-decoration:none;border:1px solid var(--l);border-top-width:0}
