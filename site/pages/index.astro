@@ -41,7 +41,7 @@ const filters = [
       <option value="upd">最近更新</option>
     </select>
   </div>
-  <p id="count" class="muted"></p>
+  <p id="count" class="count"></p>
 
   <div class="grid" id="list">
     {explainers.map((e) => <div data-id={e.id}><Card e={e} /></div>)}
@@ -81,9 +81,4 @@ const filters = [
 </Base>
 
 <style>
-  .bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
-  .bar input, .bar select { font: inherit; font-size: 14px; padding: 6px 10px; border-radius: 3px;
-    border: 1px solid var(--line); background: var(--card); color: var(--ink); }
-  .bar input { flex: 1 1 220px; }
-  #count { font-size: 14px; margin: 4px 0 14px; }
 </style>
