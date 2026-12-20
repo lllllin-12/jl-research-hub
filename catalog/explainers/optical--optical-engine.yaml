@@ -1,0 +1,21 @@
+title: CPO 光源與光引擎
+short_title: CPO 光源與光引擎
+published: 2026-12-21
+updated: 2026-12-21
+summary: 從 CPO 交換器整機看到光引擎內部，拆解光源、耦合、FAU、PIC、EIC 與封裝為什麼要升級、難在哪裡、單價為什麼上升。
+tier: [上游, 中游]
+stages: [材料與磊晶, 晶片, 光學元件與連接器, 光模組與 CPO 封裝, 交換器與系統]
+themes: [AI 與算力]
+markets: [AI 資料中心]
+regions: [台灣, 美國, 中國]
+topics: [CPO, 光引擎, 外部雷射源, FAU, 微環調變器, 矽光子, COUPE, 先進封裝]
+companies: [NVIDIA, Broadcom, Marvell, Coherent, Corning, 台積電, 上詮, 波若威, 天孚通信]
+sections:
+  - { id: s1, title: CPO 平台全景 }
+  - { id: sp, title: 光訊號路徑 }
+  - { id: s2, title: CPO 與可插拔的光源差異 }
+  - { id: s3, title: 光引擎拆解 }
+  - { id: s4, title: 規格升級動能總表 }
+  - { id: s5, title: 附錄 }
+links:
+  - { to: optical--interconnect-map, type: related, note: 實體連線圖解的交換器晶片一站介紹 CPO 光引擎的位置，這份往下拆解光引擎本身 }

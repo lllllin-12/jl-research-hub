@@ -17,3 +17,4 @@
 - { name: 上詮, country: 台灣, ticker: "TPEx:3363" }
 - { name: 波若威, country: 台灣, ticker: "TPEx:3163" }
 - { name: 光聖, country: 台灣, ticker: "TWSE:6442" }
+- { name: 天孚通信, country: 中國, ticker: "SZSE:300394", aliases: [TFC] }

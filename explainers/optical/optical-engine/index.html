@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<script>
+(()=>{let t='auto';try{t=localStorage.getItem('jl-theme')||'auto'}catch(e){}
+const r=document.documentElement;r.dataset.jlTheme=t;r.style.colorScheme=t==='auto'?'':t;})();
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CPO 光源與光引擎</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f1eee7,#15181c);--panel:light-dark(#e8e4da,#1c2026);--card:light-dark(#faf8f3,#1a1e23);
+--line:light-dark(#ddd7ca,#2c3138);--ink:light-dark(#33302b,#dfe2e6);--mute:light-dark(#736d63,#9aa1ab);
+--acc:light-dark(#526a84,#8eaacb);--accs:light-dark(#e6e7e6,#232c37);--hl:light-dark(#5f7a68,#9dbcb2);--hls:light-dark(#e5e9e2,#202a27);
+--c3:light-dark(#a88b62,#c2a57c);--c4:light-dark(#857a9e,#a296ba);--c5:light-dark(#9a7272,#b88e8e);
+--up:light-dark(#5f8a6e,#7fae8f);--warn:light-dark(#a88b62,#c8a878);--rd:light-dark(#857a9e,#a99ec4)}
+:root[data-jl-theme=light]{color-scheme:light}:root[data-jl-theme=dark]{color-scheme:dark}
+:root[data-jl-theme=auto][data-theme=light]{color-scheme:light}:root[data-jl-theme=auto][data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:56px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 Inter,"Noto Sans TC",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+.wrap{max-width:1680px;margin:0 auto;padding:0 clamp(16px,2.5vw,40px)}
+a{color:var(--acc)}
+h1{font-size:26px;font-weight:600;line-height:1.3;margin:0 0 8px}
+h2{font-size:20px;font-weight:600;margin:0 0 16px;line-height:1.4}
+h3{font-size:16px;font-weight:600;margin:32px 0 12px}
+h4{font-size:14px;font-weight:600;margin:0 0 4px;color:var(--ink)}
+p{margin:0 0 12px;max-width:78ch}
+header{padding:48px 0 16px;border-bottom:1px solid var(--line)}
+header p{color:var(--mute);font-size:14px;margin:0}
+nav.toc{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.toc .wrap{display:flex;gap:4px;overflow-x:auto;padding-top:8px;padding-bottom:8px;padding-right:140px}
+nav.toc a{flex:none;font-size:13px;color:var(--mute);text-decoration:none;padding:6px 10px;border-radius:3px}
+nav.toc a:hover{color:var(--ink);background:var(--panel)}
+section{padding:40px 0;border-bottom:1px solid var(--line)}
+.theme{position:absolute;top:50%;transform:translateY(-50%);right:max(clamp(16px,2.5vw,40px),calc((100% - 1680px)/2 + clamp(16px,2.5vw,40px)));z-index:10;font:inherit;font-size:13.5px;padding:6px 12px;min-height:32px;border:1px solid var(--line);border-radius:3px;background:var(--card);color:var(--mute);cursor:pointer}
+.theme:hover{color:var(--ink)}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.mute{color:var(--mute)}
+.small{font-size:13px}
+/* selector */
+.sel{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px}
+.sel button{font:inherit;font-size:14px;padding:8px 14px;min-height:44px;border:1px solid var(--line);border-radius:3px;background:var(--card);color:var(--ink);cursor:pointer;text-align:left;line-height:1.3;transition:background .15s,border-color .15s}
+.sel button small{display:block;font-size:12px;color:var(--mute)}
+.sel button[aria-pressed=true]{border-color:var(--acc);background:var(--accs)}
+.p1{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:start}
+@media(max-width:1024px){.p1{grid-template-columns:minmax(0,1fr)}}
+.sub{font-size:14px;font-weight:600;margin:0 0 8px;color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:8px 8px;text-align:left;vertical-align:top}
+th{background:var(--panel);font-weight:500;font-size:13px}
+.spec td:first-child{color:var(--mute);width:7.5em;white-space:nowrap}
+.spec{background:var(--card);border:1px solid var(--line)}
+.tag{display:inline-block;font-size:12px;line-height:18px;padding:0 6px;border-radius:2px;margin-left:6px;vertical-align:1px;white-space:nowrap}
+.t-e{background:var(--hls);color:var(--hl);border:1px solid color-mix(in srgb,var(--hl) 35%,transparent)}
+.na{color:var(--mute)}
+.st{display:inline-block;font-size:12px;line-height:18px;padding:0 6px;border-radius:2px;border:1px solid currentColor;white-space:nowrap}
+.s-mp{color:var(--up)}.s-sp{color:var(--warn)}.s-rd{color:var(--rd)}
+.fig{background:var(--card);border:1px solid var(--line);padding:16px;margin:0}
+.fig figcaption{font-size:13px;color:var(--mute);margin-top:8px}
+.scroll{overflow-x:auto}
+.fig svg{display:block;width:100%;height:auto}
+.fig svg[viewBox="0 0 380 300"]{max-width:380px}.fig svg[viewBox="0 0 380 200"],.fig svg[viewBox="0 0 380 210"]{max-width:380px}.fig svg[viewBox="0 0 380 150"],.fig svg[viewBox="0 0 380 170"]{max-width:380px}.fig svg[viewBox="0 0 560 150"]{max-width:560px}#fsvg{max-width:640px}#fsvg .pr{stroke:var(--mute)}#fmk td:first-child{width:auto;white-space:normal;min-width:6em}
+.fig svg{margin:0 auto}
+#top{max-width:600px;margin:0 auto}
+.yf h4,.yf figcaption{text-align:center}.yf .bars{margin:0 auto;max-width:720px}
+.vsw{display:flex;gap:24px;margin:0 0 12px;border-bottom:1px solid var(--line)}
+.vsw button{font:inherit;font-size:14px;padding:8px 0;min-height:40px;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;color:var(--mute);cursor:pointer;transition:color .15s,border-color .15s}
+.vsw button:hover{color:var(--ink)}
+.vsw button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--acc)}
+#sidecap{min-height:4.9em}@media(max-width:640px){#sidecap{min-height:8.8em}}
+#side .zt,#side .bk{cursor:pointer}#side .bk:hover text{text-decoration:underline}#side.hov>.bk{opacity:1}#side .zt:hover rect{fill:var(--accs)!important;fill-opacity:.35}
+
+#side>*{transition:opacity .15s}
+#side.hov>*{opacity:.18}#side.hov>defs,#side.hov>.hi{opacity:1}
+.row{border-radius:3px;transition:background .15s;padding:2px 4px}
+.row.on{background:var(--accs)}
+.itm{cursor:default;transition:background .15s}
+.itm.on{background:var(--accs)}
+
+.steps{display:grid;grid-template-columns:repeat(auto-fill,136px);row-gap:8px}
+.st2{display:grid;grid-template-columns:20px 116px;align-items:start}
+.st2 .ar{text-align:center;padding-top:6px;align-self:start;line-height:1.35;font-size:14px}
+.itm{padding:5px 6px;font-size:14px;line-height:1.35;border:1px solid transparent;border-radius:3px}
+.itm b{font-weight:500}
+.itm span{display:block;font-size:12px;color:var(--mute)}
+.itm em{font-style:normal;font-size:12px;margin-left:4px;white-space:nowrap}
+.itm.nw{border-color:var(--up)}.itm.nw em{color:var(--up)}
+.itm.chg{border-color:var(--c4)}.itm.chg em{color:var(--c4)}
+.itm.gone{border:1px dashed var(--mute);color:var(--mute)}.itm.gone em{color:var(--mute)}
+
+#side{max-width:900px;min-width:640px}
+svg .bn{fill:var(--acc)}svg .bh{fill:var(--hl)}svg .bt{fill:var(--card);font-size:12px;font-weight:600}
+svg .nw{stroke:var(--up)!important;stroke-width:2.5!important}svg .chg{stroke:var(--c4)!important;stroke-width:2.5!important}
+svg .gone{fill:none!important;stroke:var(--mute)!important;stroke-dasharray:5 4}
+.chip .n{display:inline-block;min-width:18px;height:18px;line-height:18px;text-align:center;border-radius:9px;background:var(--acc);color:var(--card);font-size:12px;font-weight:600;margin-right:6px}
+.chip .n.h{background:var(--hl)}
+.chip em{font-style:normal;font-size:12px;margin-left:6px;padding:0 4px;border-radius:2px;border:1px solid currentColor}
+.chip em.nw{color:var(--up)}.chip em.chg{color:var(--c4)}.chip em.gone{color:var(--mute)}
+.chip.dim{opacity:.6;border-style:dashed}
+
+#side{max-width:900px;min-width:640px}
+svg .bn{fill:var(--acc)}svg .bt{fill:var(--card);font-size:12px;font-weight:600}
+.scroll svg.wide{min-width:480px}
+svg text{font-family:Inter,"Noto Sans TC",sans-serif;fill:var(--ink)}
+svg .m{fill:var(--mute)}
+svg .bx{fill:var(--card);stroke:var(--line);stroke-width:1.5}
+svg .bd{fill:var(--panel);stroke:var(--line);stroke-width:1.5}
+svg .as{fill:var(--accs);stroke:var(--acc);stroke-width:1.5}
+svg .oe{fill:var(--card);stroke:var(--acc);stroke-width:1.5}
+svg .ls{fill:var(--hls);stroke:var(--hl);stroke-width:1.5}
+svg .w3{fill:color-mix(in srgb,var(--c3) 18%,var(--card));stroke:var(--c3);stroke-width:1.5}
+svg .sm{stroke:var(--acc);stroke-width:2.5;fill:none}
+svg .pm{stroke:var(--hl);stroke-width:2.5;fill:none;stroke-dasharray:6 4}
+svg .el{stroke:var(--c3);stroke-width:2;fill:none}
+svg .ln{stroke:var(--mute);stroke-width:1;fill:none}
+svg .ta{fill:var(--acc)}svg .th{fill:var(--hl)}svg .t3{fill:var(--c3)}
+/* path */
+.path{display:grid;gap:12px}
+.row{display:grid;grid-template-columns:3.5em minmax(0,1fr);gap:8px;align-items:start}
+.row>b{font-size:13px;font-weight:600;color:var(--mute);padding-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:3px;padding:6px 10px;font-size:14px;line-height:1.35}
+.chip span{display:block;font-size:12px;color:var(--mute)}
+.chip.lt{background:var(--hls);border-color:color-mix(in srgb,var(--hl) 45%,transparent)}
+.chip.op{border-color:color-mix(in srgb,var(--acc) 50%,transparent)}
+.chip.el{border-color:color-mix(in srgb,var(--c3) 55%,transparent)}
+.ar{align-self:center;color:var(--mute);font-size:13px}
+.it{display:flex;gap:6px;align-items:stretch}
+.key{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--mute);margin-top:12px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px;border:1px solid}
+/* compare */
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0 0 20px}
+@media(max-width:1024px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.row{grid-template-columns:minmax(0,1fr);gap:4px}.row>b{padding-top:0}}
+.fig h4{margin-bottom:8px}
+.why{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;border-top:1px solid var(--line);padding-top:16px}
+@media(max-width:1024px){.why{grid-template-columns:minmax(0,1fr);gap:16px}}
+.why h4{font-size:14px;color:var(--acc);margin-bottom:6px}
+.why ul{margin:0;padding-left:18px}
+.why li{margin:0 0 6px}
+.one{font-size:15px;font-weight:500;margin:16px 0 0;padding:10px 12px;background:var(--accs);border-radius:3px;max-width:none}
+.bars{display:grid;gap:6px;max-width:560px}
+.bar{display:grid;grid-template-columns:7em minmax(0,1fr) 4em;gap:8px;align-items:center;font-size:13px}
+.bar div{height:14px;background:var(--panel);border-radius:2px;overflow:hidden}
+.bar div i{display:block;height:100%;background:var(--acc)}
+.bar em{font-style:normal;text-align:right}
+.ladder{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;margin-top:8px}
+.ladder .ar{border:0;background:none;padding:0}
+.ladder span:not(.ar){border:1px solid var(--line);background:var(--card);border-radius:3px;padding:4px 8px}
+/* summary table */
+.sumt{min-width:1100px;table-layout:fixed;background:var(--card);border:1px solid var(--line)}
+.sumt td:first-child{font-weight:500}
+.sumt th:nth-child(n){width:auto}
+.asp{font-weight:500;color:var(--acc)}
+dl.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0 32px;margin:0}
+dl.gl div{padding:10px 0;border-bottom:1px solid var(--line)}
+dl.gl dt{font-weight:600;font-size:14px}
+dl.gl dd{margin:2px 0 0;font-size:14px;color:var(--mute)}
+details{border:1px solid var(--line);background:var(--card);border-radius:3px;margin-top:24px}
+summary{cursor:pointer;padding:12px 16px;font-weight:500;min-height:44px}
+details .in{padding:0 16px 16px}
+details h4{margin-top:16px}
+details ul{margin:4px 0 0;padding-left:18px;font-size:14px}
+details li{margin:0 0 4px}
+footer{padding:32px 0 48px;font-size:14px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>CPO 光源與光引擎</h1>
+<p>從交換器整機看到光引擎內部：每個環節為什麼要升級、難在哪裡、單價為什麼上升。</p>
+</div></header>
+<nav class="toc" aria-label="章節"><button class="theme" aria-label="切換深淺色"></button><div class="wrap">
+<a href="#s1">1 平台全景</a><a href="#sp">2 光訊號路徑</a><a href="#s2">3 光源差異</a><a href="#s3">4 光引擎拆解</a><a href="#s4">5 規格升級動能總表</a><a href="#s5">附錄</a>
+</div></nav>
+
+<main class="wrap">
+
+<section id="s1">
+<h2>1　CPO 平台全景</h2>
+<div class="sel" id="sel" role="group" aria-label="選擇機種"></div>
+<div class="p1">
+<div>
+<p class="sub">規格與配備</p>
+<table class="spec" id="spec"></table>
+</div>
+<div>
+<p class="sub">俯視圖</p>
+<figure class="fig"><div class="scroll"><svg id="top" class="wide" viewBox="0 0 600 400" role="img" aria-label="交換器俯視示意圖"></svg></div>
+<figcaption id="topcap"></figcaption></figure>
+
+</div>
+</div>
+</section>
+
+<section id="sp">
+<h2>2　光訊號路徑</h2>
+<div class="sel" id="psel" role="group" aria-label="選擇方案"></div>
+<div class="vsw" id="vsw" role="group" aria-label="切換視角"><button type="button" data-v="sys" aria-pressed="true">整機側視</button><button type="button" data-v="zoom" aria-pressed="false">放大</button></div>
+<figure class="fig"><div class="scroll"><svg id="side" viewBox="0 0 900 360" role="img" aria-label="光訊號路徑側視示意圖"></svg></div>
+<figcaption id="sidecap"></figcaption></figure>
+<div class="fig" style="margin-top:12px"><div class="path" id="path"></div>
+<div class="key"><span><i style="background:var(--card);border-color:var(--up);border-width:2px"></i>新增</span><span><i style="background:var(--card);border-color:var(--c4);border-width:2px"></i>改變</span><span><i style="background:var(--card);border-color:var(--mute);border-style:dashed"></i>消失／依方案而定</span></div>
+</div>
+</section>
+
+<section id="s2">
+<h2>3　CPO 與可插拔的光源差異</h2>
+<div class="two">
+<figure class="fig"><h4>可插拔：雷射在每個光模組裡</h4>
+<svg viewBox="0 0 380 300" role="img" aria-label="可插拔交換器中，每個前面板光模組內含雷射、DSP 與調變器">
+<rect class="bd" x="10" y="10" width="360" height="280" rx="3"/>
+<rect class="as" x="150" y="40" width="80" height="60" rx="2"/><text x="190" y="75" text-anchor="middle" font-size="13">ASIC</text>
+<polyline class="el" points="170,100 170,140 70,140 70,200"/><polyline class="el" points="190,100 190,200"/><polyline class="el" points="210,100 210,140 310,140 310,200"/>
+<text x="250" y="132" class="t3" font-size="13">PCB 走線（電）</text>
+<rect class="bx" x="30" y="200" width="80" height="70" rx="2"/><rect class="bx" x="150" y="200" width="80" height="70" rx="2"/><rect class="bx" x="270" y="200" width="80" height="70" rx="2"/>
+<g font-size="12" text-anchor="middle"><text x="190" y="218">光模組</text></g>
+<rect class="w3" x="158" y="224" width="30" height="18" rx="2"/><text x="173" y="237" font-size="12" text-anchor="middle">DSP</text>
+<rect class="ls" x="192" y="224" width="30" height="18" rx="2"/><text x="207" y="237" font-size="12" text-anchor="middle">雷射</text>
+<text x="190" y="262" font-size="12" text-anchor="middle" class="m">＋驅動＋調變</text>
+<text x="70" y="240" font-size="12" text-anchor="middle">光模組</text><text x="310" y="240" font-size="12" text-anchor="middle">光模組</text>
+<text x="190" y="284" font-size="12" text-anchor="middle" class="m">前面板</text>
+</svg>
+<figcaption>每個埠一個模組，各自帶雷射。模組壞了直接從前面板拔掉更換。</figcaption></figure>
+<figure class="fig"><h4>CPO：雷射集中到前面板 ELS</h4>
+<svg viewBox="0 0 380 300" role="img" aria-label="CPO 交換器中，光引擎貼在 ASIC 旁，雷射放在前面板 ELS，以 PM 光纖送光">
+<rect class="bd" x="10" y="10" width="360" height="280" rx="3"/>
+<rect class="bx" x="110" y="30" width="160" height="120" rx="2"/>
+<rect class="as" x="160" y="60" width="60" height="60" rx="2"/><text x="190" y="95" text-anchor="middle" font-size="13">ASIC</text>
+<g class="oe"><rect x="122" y="56" width="28" height="18"/><rect x="122" y="80" width="28" height="18"/><rect x="122" y="104" width="28" height="18"/><rect x="230" y="56" width="28" height="18"/><rect x="230" y="80" width="28" height="18"/><rect x="230" y="104" width="28" height="18"/></g>
+<text x="136" y="47" font-size="12" text-anchor="middle" class="ta">OE</text><text x="244" y="47" font-size="12" text-anchor="middle" class="ta">OE</text>
+<text x="190" y="143" font-size="12" text-anchor="middle" class="m">封裝基板</text>
+<polyline class="pm" points="80,235 80,113 122,113"/><text x="20" y="180" font-size="13" class="th">PM 光纖</text>
+<polyline class="sm" points="258,113 300,113 300,235"/><text x="306" y="180" font-size="13" class="ta">SM</text><text x="306" y="195" font-size="13" class="ta">光纖</text>
+<rect class="ls" x="40" y="235" width="80" height="40" rx="2"/><text x="80" y="260" text-anchor="middle" font-size="13">ELS</text>
+<rect class="bx" x="260" y="235" width="80" height="40" rx="2"/><text x="300" y="260" text-anchor="middle" font-size="13">光纖接頭</text>
+<text x="190" y="284" font-size="12" text-anchor="middle" class="m">前面板</text>
+</svg>
+<figcaption>OE 只留調變器與光偵測器，雷射在前面板，可單獨插拔更換。</figcaption></figure>
+</div>
+<div class="why">
+<div><h4>為什麼升級</h4><ul>
+<li>雷射最怕熱，也是光路上最容易故障的零件。OE 緊貼 ASIC，溫度高又無法拆換，所以把雷射移到前面板做成可插拔的 ELS。</li>
+<li>一顆高功率連續光（CW）雷射可以分給多條通道使用，NVIDIA 表示雷射數量減為約四分之一。</li>
+</ul></div>
+<div><h4>技術難點</h4><ul>
+<li>雷射要分給多條通道，又要撐過整段路的損耗，單顆功率要拉高到 200mW 級，同時維持壽命。</li>
+<li>矽光調變器只接受特定偏振的光，從 ELS 到 OE 要用 PM 光纖。PM 光纖接頭與熔接都要旋轉對準偏振角度，比一般單模光纖難做。</li>
+<li>一顆雷射壞掉會影響多條通道，ELS 必須能現場熱插拔更換。</li>
+</ul></div>
+<div><h4>ASP 為什麼上升</h4><ul>
+<li>雷射：數量↓，單顆功率與可靠度要求↑，單價↑。</li>
+<li>新增零件：ELS 模組本體、PM 光纖、PM 連接器、光源端 FAU，都是可插拔架構沒有的。</li>
+<li>以 SN6810 為例：16 個 ELS、128 根 PM 光纖。</li>
+</ul></div>
+</div>
+
+<div class="two" style="margin-top:24px">
+<figure class="fig"><h4>一般單模光纖（SM）</h4>
+<svg viewBox="0 0 380 210" role="img" aria-label="單模光纖截面只有纖芯，光的偏振方向沿路亂轉">
+<circle cx="88" cy="110" r="62" fill="var(--panel)" stroke="var(--line)" stroke-width="1.5"/>
+<circle cx="88" cy="110" r="7" fill="var(--hl)"/>
+<text x="88" y="196" font-size="12" text-anchor="middle" class="m">截面：只有纖芯</text>
+<text x="88" y="140" font-size="12" text-anchor="middle" class="m">纖芯</text>
+<rect x="176" y="88" width="184" height="44" rx="2" fill="none" stroke="var(--line)" stroke-width="1.5"/><line x1="176" y1="110" x2="360" y2="110" stroke="var(--line)" stroke-dasharray="2 3"/><g transform="rotate(0 200 110)"><line x1="200" y1="96" x2="200" y2="124" stroke="var(--acc)" stroke-width="2"/><polygon points="196,101 204,101 200,94" fill="var(--acc)"/><polygon points="196,119 204,119 200,126" fill="var(--acc)"/></g><g transform="rotate(50 245 110)"><line x1="245" y1="96" x2="245" y2="124" stroke="var(--acc)" stroke-width="2"/><polygon points="241,101 249,101 245,94" fill="var(--acc)"/><polygon points="241,119 249,119 245,126" fill="var(--acc)"/></g><g transform="rotate(105 290 110)"><line x1="290" y1="96" x2="290" y2="124" stroke="var(--acc)" stroke-width="2"/><polygon points="286,101 294,101 290,94" fill="var(--acc)"/><polygon points="286,119 294,119 290,126" fill="var(--acc)"/></g><g transform="rotate(160 335 110)"><line x1="335" y1="96" x2="335" y2="124" stroke="var(--acc)" stroke-width="2"/><polygon points="331,101 339,101 335,94" fill="var(--acc)"/><polygon points="331,119 339,119 335,126" fill="var(--acc)"/></g>
+<text x="268" y="160" font-size="12" text-anchor="middle" class="ta">偏振方向沿路亂轉</text>
+<text x="268" y="76" font-size="12" text-anchor="middle" class="m">光前進方向 →</text>
+</svg>
+<figcaption>傳送帶資料的光。偏振亂掉沒關係，光偵測器只看亮度。</figcaption></figure>
+<figure class="fig"><h4>保偏光纖（PM，熊貓型）</h4>
+<svg viewBox="0 0 380 210" role="img" aria-label="保偏光纖截面有兩根應力棒，光的偏振方向固定不變">
+<circle cx="88" cy="110" r="62" fill="var(--panel)" stroke="var(--line)" stroke-width="1.5"/>
+<circle cx="88" cy="110" r="7" fill="var(--hl)"/>
+<circle cx="88" cy="78" r="13" class="w3"/><circle cx="88" cy="142" r="13" class="w3"/>
+<text x="116" y="74" font-size="12" class="t3">應力棒</text>
+<text x="88" y="196" font-size="12" text-anchor="middle" class="m">截面：纖芯兩側各一根應力棒</text>
+<rect x="176" y="88" width="184" height="44" rx="2" fill="none" stroke="var(--line)" stroke-width="1.5"/><line x1="176" y1="110" x2="360" y2="110" stroke="var(--line)" stroke-dasharray="2 3"/><g transform="rotate(0 200 110)"><line x1="200" y1="96" x2="200" y2="124" stroke="var(--acc)" stroke-width="2"/><polygon points="196,101 204,101 200,94" fill="var(--acc)"/><polygon points="196,119 204,119 200,126" fill="var(--acc)"/></g><g transform="rotate(0 245 110)"><line x1="245" y1="96" x2="245" y2="124" stroke="var(--acc)" stroke-width="2"/><polygon points="241,101 249,101 245,94" fill="var(--acc)"/><polygon points="241,119 249,119 245,126" fill="var(--acc)"/></g><g transform="rotate(0 290 110)"><line x1="290" y1="96" x2="290" y2="124" stroke="var(--acc)" stroke-width="2"/><polygon points="286,101 294,101 290,94" fill="var(--acc)"/><polygon points="286,119 294,119 290,126" fill="var(--acc)"/></g><g transform="rotate(0 335 110)"><line x1="335" y1="96" x2="335" y2="124" stroke="var(--acc)" stroke-width="2"/><polygon points="331,101 339,101 335,94" fill="var(--acc)"/><polygon points="331,119 339,119 335,126" fill="var(--acc)"/></g>
+<text x="268" y="160" font-size="12" text-anchor="middle" class="ta">偏振方向固定</text>
+<text x="268" y="76" font-size="12" text-anchor="middle" class="m">光前進方向 →</text>
+</svg>
+<figcaption>把 ELS 的連續光送進調變器。接頭要先把應力棒轉到同一個角度才能接上（旋轉對準）。</figcaption></figure>
+</div>
+</section>
+
+<section id="s3">
+<h2>4　光引擎拆解</h2>
+<p>光引擎（OE）由 PIC、EIC 和 FAU 組成。以下四段依光進入晶片的順序排列：先看光怎麼接進晶片（耦合），再看接光纖的零件（FAU），接著是晶片內部（PIC 與調變器），最後是電路晶片與封裝。</p>
+
+<h3>4.1　耦合：光纖怎麼把光送進矽晶片</h3>
+<div class="two">
+<figure class="fig"><h4>GC 光柵耦合：光從晶片上方斜射進去</h4>
+<svg viewBox="0 0 380 200" role="img" aria-label="光柵耦合：光纖由上方小角度照射晶片表面的光柵">
+<rect class="bd" x="20" y="120" width="340" height="50" rx="2"/><text x="40" y="160" font-size="13" class="m">矽晶片</text>
+<rect x="60" y="118.5" width="300" height="1.5" fill="var(--acc)"/><text x="300" y="108" font-size="13" class="ta">波導</text>
+<g fill="var(--acc)"><rect x="160" y="116" width="2" height="2.5"/><rect x="165" y="116" width="2" height="2.5"/><rect x="170" y="116" width="2" height="2.5"/><rect x="175" y="116" width="2" height="2.5"/><rect x="180" y="116" width="2" height="2.5"/></g>
+<text x="172" y="190" font-size="13" text-anchor="middle">光柵（表面刻紋）</text><line class="ln" x1="172" y1="178" x2="172" y2="124"/>
+<g transform="rotate(10 172 108)"><rect class="bx" x="157" y="20" width="30" height="82" rx="2"/><rect x="168" y="20" width="8" height="82" fill="var(--hls)" stroke="var(--hl)"/></g>
+<text x="210" y="45" font-size="13">光纖（垂直略斜）</text>
+</svg>
+<figcaption>可以排很密、整片晶圓就能測試；但對波長和偏振比較挑。</figcaption></figure>
+<figure class="fig"><h4>EC 邊緣耦合：光從晶片側邊對準波導端面</h4>
+<svg viewBox="0 0 380 200" role="img" aria-label="邊緣耦合：光纖水平對準晶片側邊的波導端面">
+<rect class="bd" x="160" y="90" width="200" height="60" rx="2"/><text x="300" y="138" font-size="13" class="m">矽晶片</text>
+<polygon points="160,113 220,118.2 360,118.2 360,119.8 220,119.8 160,125" fill="var(--acc)"/>
+<text x="210" y="108" font-size="13" class="ta">錐形轉換＋波導</text>
+<rect class="bx" x="20" y="102" width="130" height="34" rx="2"/><rect x="20" y="114" width="130" height="10" fill="var(--hls)" stroke="var(--hl)"/>
+<text x="30" y="96" font-size="13">光纖（水平）</text>
+<line class="ln" x1="155" y1="70" x2="155" y2="170" stroke-dasharray="3 3"/><text x="155" y="186" font-size="13" text-anchor="middle">晶片端面需研磨</text>
+</svg>
+<figcaption>光的損耗較低、波長範圍寬；但只能用晶片邊緣，對準更嚴。</figcaption></figure>
+</div>
+<div class="two">
+<figure class="fig"><h4>尺寸差距：光纖芯 vs 矽波導</h4>
+<svg viewBox="0 0 380 210" role="img" aria-label="依比例畫出光纖外徑、纖芯與矽波導寬度">
+<circle cx="110" cy="105" r="90" fill="var(--panel)" stroke="var(--line)" stroke-width="1.5"/>
+<circle cx="110" cy="105" r="6.5" fill="var(--hl)"/>
+<circle cx="110" cy="105" r="1" fill="var(--acc)"/>
+<line class="ln" x1="116" y1="102" x2="230" y2="60"/><text x="234" y="64" font-size="13">纖芯 約 9µm</text>
+<line class="ln" x1="111" y1="106" x2="230" y2="110"/><text x="234" y="114" font-size="13" class="ta">矽波導 約 0.5µm</text>
+<line class="ln" x1="190" y1="150" x2="230" y2="160"/><text x="234" y="164" font-size="13" class="m">光纖外徑 125µm</text>
+</svg>
+<figcaption>依比例繪製。光斑差近 20 倍，要靠光柵或錐形結構轉換，對準誤差須在次微米。</figcaption></figure>
+<figure class="fig"><h4>可插拔 vs CPO：耦合點數量</h4>
+<table><thead><tr><th></th><th>可插拔模組</th><th>CPO（102.4T 一台）</th></tr></thead><tbody>
+<tr><td class="mute">耦合位置</td><td>模組內部，空間寬鬆</td><td>OE 晶片上，緊貼 ASIC</td></tr>
+<tr><td class="mute">每處芯數</td><td>每個模組 8–16 芯</td><td>每顆 OE 36 芯（32 SM＋4 PM）</td></tr>
+<tr><td class="mute">整台芯數</td><td>分散在各模組</td><td>1,152 芯</td></tr>
+<tr><td class="mute">耦合損耗</td><td colspan="2">每個耦合點約 1–2 dB；CPO 整條鏈路預算 &lt;3.5 dB</td></tr>
+</tbody></table></figure>
+</div>
+<div class="why">
+<div><h4>為什麼升級</h4><ul><li>可插拔模組的耦合在模組內完成，通道少、空間大。CPO 把光引擎搬到 ASIC 旁邊，一台交換器的耦合點從每個模組幾個，變成整台上千芯，都要擠在幾毫米寬的晶片上。</li></ul></div>
+<div><h4>技術難點</h4><ul><li>光纖芯與矽波導尺寸差近 20 倍，需要光柵或錐形結構轉換光斑。</li><li>對準誤差要在次微米，每多 1 dB 損耗都要拿雷射功率去補。</li><li>GC 對波長與偏振敏感；EC 要研磨晶片端面，只能用晶片邊緣。</li></ul></div>
+<div><h4>ASP 為什麼上升</h4><ul><li>耦合本身不是單獨採購的零件，價值落在 FAU 的精度、主動對準設備與工時、晶圓級光學測試。</li><li>芯數多、精度要求高，每顆 OE 的耦合成本隨之上升。</li></ul></div>
+</div>
+<p class="one">GC 勝在密度、量產和測試，EC 勝在光的效率。</p>
+
+<h3>4.2　FAU：把幾十根光纖排好、對準晶片的零件</h3>
+<p>FAU 由三層組成：V 型槽基板把光纖固定在精準間距上；光柵耦合（GC）的晶片要讓光從上方打下來，所以前端再接稜鏡把水平的光轉 90° 向下，搭配微透鏡陣列（MLA）聚光。稜鏡和 MLA 可以做成一件，稱 PMLA。邊緣耦合（EC）光是水平進入晶片側邊，不需要稜鏡。</p>
+<p class="small mute" style="margin:0 0 4px">FAU 通道數演進（點選切換）</p>
+<div class="sel" id="fsel" role="group" aria-label="選擇 FAU 通道數"></div>
+<figure class="fig"><div class="scroll"><svg id="fsvg" class="wide" viewBox="0 0 640 344" role="img" aria-label="FAU 側視與端面示意圖"></svg></div>
+<figcaption id="fcap"></figcaption></figure>
+<table class="spec" id="fmk" style="margin-top:12px"></table>
+<div class="why" style="margin-top:20px">
+<div><h4>為什麼升級</h4><ul><li>頻寬全部集中在 ASIC 周圍，光纖只能從 OE 直接拉出。一台 102.4T 交換器需要 1,152 芯（1,024 SM＋128 PM），分成 32 組、每組 36 芯。</li><li>CPO 的 FAU 要同時排 SM 與 PM 兩種光纖。</li></ul></div>
+<div><h4>技術難點</h4><ul><li>V 型槽間距精度從 0.5µm 收緊到 0.3µm。</li><li>通道數往 48、72 芯增加，再走向 2D 多排，多芯同時對準更難。</li><li>PM 光纖要旋轉對準偏振方向。</li><li>未來多改為可拆式，接合處仍要維持低損耗。</li></ul></div>
+<div><h4>ASP 為什麼上升</h4><ul><li>芯數↑、精度↑、加入 PM，單價↑。</li><li>數量：SN6810 一台 48 個（OE 端 32＋光源端 16，推算）。</li><li>機構預估：光模組用 FAU 市場 2025 年約 2.27 億美元，CPO 用 FAU 到 2030 年約 30 億美元。</li></ul></div>
+</div>
+
+<h3>4.3　PIC 與調變器：把電訊號變成光訊號</h3>
+<div class="two">
+<figure class="fig"><h4>MZM：可插拔主流，長度以毫米計</h4>
+<svg viewBox="0 0 380 150" role="img" aria-label="馬赫-曾德調變器，兩條長臂">
+<polyline class="sm" points="20,75 70,75 100,45 280,45 310,75 360,75"/><polyline class="sm" points="70,75 100,105 280,105 310,75"/>
+<rect class="w3" x="110" y="32" width="160" height="8" rx="1"/><rect class="w3" x="110" y="110" width="160" height="8" rx="1"/>
+<text x="190" y="80" font-size="13" text-anchor="middle" class="t3">電極（加電壓改變相位）</text>
+<line class="ln" x1="100" y1="135" x2="280" y2="135"/><text x="190" y="148" font-size="13" text-anchor="middle" class="m">數毫米</text>
+</svg>
+<figcaption>穩定、對溫度不敏感，但面積大、驅動電壓高。Broadcom CPO 仍採用（推算）。</figcaption></figure>
+<figure class="fig"><h4>MRM：NVIDIA CPO 採用，尺寸小很多</h4>
+<svg viewBox="0 0 380 150" role="img" aria-label="微環調變器，波導旁一個小圓環">
+<line class="sm" x1="20" y1="100" x2="360" y2="100"/>
+<circle cx="190" cy="70" r="24" fill="none" stroke="var(--acc)" stroke-width="2.5"/>
+<rect class="w3" x="176" y="38" width="28" height="6" rx="1"/><text x="230" y="40" font-size="13" class="t3">加熱器</text>
+<text x="190" y="74" font-size="13" text-anchor="middle" class="m">環</text>
+<text x="190" y="128" font-size="13" text-anchor="middle" class="m">直徑約十微米級（放大畫）</text>
+</svg>
+<figcaption>只對特定波長共振，天生適合 WDM 多波長共用一根光纖；但對溫度極敏感。</figcaption></figure>
+</div>
+<div class="why">
+<div><h4>為什麼升級</h4><ul><li>一顆 3.2T OE 要塞進 16 條 200G 通道，MZM 太長太耗電。MRM 面積小、驅動電壓低，可由 EIC 直接驅動，不需要 DSP。</li><li>每條通道以 PAM4 傳 200G，速率比可插拔主流的 100G 翻倍。</li></ul></div>
+<div><h4>技術難點</h4><ul><li>溫度一變，微環的共振波長就漂移，每個環都要配加熱器與回授控制。</li><li>製程線寬差幾奈米，共振點就偏移，良率控制難。</li><li>200G PAM4 的訊號餘裕小，光偵測器（Ge PD）與矽製程整合要求高。</li></ul></div>
+<div><h4>ASP 為什麼上升</h4><ul><li>單顆 OE 頻寬從一個模組的 800G 提高到 1.6T–3.2T，通道數、熱控電路與 WDM 元件同時增加。</li><li>PIC 改由晶圓廠以 65nm 製程量產，單顆晶片價值上升。</li></ul></div>
+</div>
+
+<h3>4.4　EIC 與封裝：電路晶片怎麼和光晶片接在一起</h3>
+<div class="two">
+<figure class="fig"><h4>可插拔：晶片平放在模組電路板上</h4>
+<svg viewBox="0 0 380 170" role="img" aria-label="可插拔模組中，PIC、EIC、DSP 平放在電路板上以打線相連">
+<rect class="bd" x="20" y="110" width="340" height="24" rx="2"/><text x="190" y="127" font-size="13" text-anchor="middle" class="m">模組電路板</text>
+<rect class="w3" x="40" y="70" width="80" height="40" rx="2"/><text x="80" y="95" font-size="13" text-anchor="middle">DSP</text>
+<rect class="w3" x="150" y="70" width="70" height="40" rx="2"/><text x="185" y="95" font-size="13" text-anchor="middle">EIC</text>
+<rect class="oe" x="250" y="70" width="90" height="40" rx="2"/><text x="295" y="95" font-size="13" text-anchor="middle">PIC</text>
+<path class="ln" d="M120,75 Q135,50 150,75 M220,75 Q235,50 250,75"/>
+<text x="190" y="40" font-size="13" text-anchor="middle" class="m">打線連接，電路徑以毫米計</text>
+</svg>
+<figcaption>三顆晶片分開放，訊號在板上繞行，寄生效應與功耗較高。</figcaption></figure>
+<figure class="fig"><h4>CPO（TSMC COUPE）：EIC 直接疊在 PIC 上</h4>
+<svg viewBox="0 0 380 170" role="img" aria-label="CPO 中 EIC 以混合鍵合疊在 PIC 上，放在 ASIC 旁的封裝基板">
+<rect class="bd" x="20" y="120" width="340" height="24" rx="2"/><text x="190" y="137" font-size="13" text-anchor="middle" class="m">封裝基板</text>
+<rect class="as" x="40" y="60" width="120" height="60" rx="2"/><text x="100" y="95" font-size="13" text-anchor="middle">ASIC</text>
+<rect class="oe" x="200" y="92" width="140" height="28" rx="2"/><text x="270" y="111" font-size="13" text-anchor="middle">PIC</text>
+<rect class="w3" x="220" y="64" width="100" height="26" rx="2"/><text x="270" y="82" font-size="13" text-anchor="middle">EIC</text>
+<text x="270" y="50" font-size="13" text-anchor="middle" class="m">SoIC 混合鍵合，微米級</text>
+<rect class="ls" x="340" y="96" width="30" height="20" rx="2"/><text x="355" y="88" font-size="12" text-anchor="middle" class="th">FAU</text>
+</svg>
+<figcaption>省掉 DSP 與長走線。COUPE 第 1 代用於可插拔、第 2 代上基板 CPO（2026 量產）、第 3 代整合進 CoWoS（2027 目標 6.4Tb/s）。</figcaption></figure>
+</div>
+<figure class="fig yf" style="margin-bottom:20px"><h4>良率相乘：一片基板上的 OE 越多，整片全好的機率越低</h4>
+<div class="bars" id="yield"></div>
+<figcaption>假設每顆 OE 良率 99%，整片全好的機率 = 0.99 的 N 次方（推算示意）。</figcaption></figure>
+<div class="why">
+<div><h4>為什麼升級</h4><ul><li>EIC 疊在 PIC 上，兩者之間只隔微米級；整顆 OE 再放到 ASIC 旁，ASIC 到 OE 的走線從公分級縮到毫米級，功耗與頻寬密度同時改善。</li></ul></div>
+<div><h4>技術難點</h4><ul><li>TSMC 點出三大挑戰：晶圓級光學測試、FAU 整合、組裝良率。</li><li>OE 封在 ASIC 旁，一顆壞掉整片基板難以重工，所以每顆都要在上板前測好。</li></ul></div>
+<div><h4>ASP 為什麼上升</h4><ul><li>封裝從模組廠的電路板組裝，變成晶圓級先進封裝，加上多道光電測試，封測價值上升。</li><li>NVIDIA OE 封裝產能規劃：2027 年中擴至 15 倍，2028 年底約 30 倍。</li></ul></div>
+</div>
+</section>
+
+<section id="s4">
+<h2>5　規格升級動能總表</h2>
+<div class="scroll"><table class="sumt"><colgroup><col style="width:10%"><col style="width:11%"><col style="width:15%"><col style="width:12%"><col style="width:15%"><col style="width:15%"><col style="width:12%"><col style="width:10%"></colgroup><thead><tr><th>環節</th><th>可插拔</th><th>CPO 現在</th><th>下一代</th><th>升級驅動力</th><th>技術難點</th><th>ASP 方向</th><th>狀態（下一代）</th></tr></thead><tbody id="sum"></tbody></table></div>
+</section>
+
+<section id="s5">
+<h2>附錄</h2>
+<details id="glo" style="margin-top:0"><summary>名詞表</summary><div class="in"><dl class="gl" id="gl"></dl></div></details>
+<details id="src"><summary>資料來源</summary><div class="in">
+<p class="small mute">所有圖示皆為依下列資料自行繪製的示意圖，未使用實物照片。原理說明（矽光子、偏振、PAM4、WDM、光柵與錐形耦合）依一般技術知識整理。</p>
+<h4>機種規格</h4><ul>
+<li><a href="https://docs.nvidia.com/networking/display/sn5000/specifications">NVIDIA：SN5000 系列規格文件（SN5600）</a></li>
+<li><a href="https://www.broadcom.com/company/news/product-releases/61946">Broadcom：TH5-Bailly CPO 交換器新聞稿</a></li>
+<li><a href="https://www.broadcom.com/blog/ahead-of-ofc-broadcom-s-progress-towards-scaling-co-packaged-optics">Broadcom 部落格：CPO 規模化進展</a></li>
+<li><a href="https://www.tomshardware.com/networking/nvidia-outlines-plans-for-using-light-for-communication-between-ai-gpus-by-2026-silicon-photonics-and-co-packaged-optics-may-become-mandatory-for-next-gen-ai-data-centers">Tom's Hardware：NVIDIA CPO 每埠功耗 30W → 9W、能效 3.5 倍</a></li>
+<li><a href="https://blog.apnic.net/2025/05/07/co-packaged-optics-a-deep-dive/">APNIC Blog：Co-Packaged Optics — a deep dive（Bailly 雷射模組數量、每埠功耗、NVIDIA 耦合方式）</a></li>
+<li><a href="https://electronics-insider.com/blog/tsmc-coupe-cpo-production-2026">Electronics Insider：TSMC COUPE 2026 量產（TH6-Davisson、COUPE 世代）</a></li>
+<li><a href="https://nvidianews.nvidia.com/news/nvidia-spectrum-x-co-packaged-optics-networking-switches-ai-factories">NVIDIA 新聞稿：Spectrum-X Photonics 與 Quantum-X Photonics</a></li>
+<li><a href="https://developer.nvidia.com/blog/scaling-ai-factories-with-co-packaged-optics-for-better-power-efficiency">NVIDIA 技術部落格：Scaling AI factories with co-packaged optics（ELS、雷射數量）</a></li>
+<li><a href="https://developer.nvidia.com/blog/how-industry-collaboration-fosters-nvidia-co-packaged-optics">NVIDIA 技術部落格：How industry collaboration fosters NVIDIA co-packaged optics</a></li>
+<li><a href="https://storagereview.com/news/nvidia-spectrum-x-ethernet-photonics-enters-full-production-with-4x-fewer-lasers-and-a-five-vendor-cpo-supply-chain">StorageReview：Spectrum-X Ethernet Photonics 全面量產、雷射減為四分之一</a></li>
+</ul>
+<h4>光源、耦合、FAU</h4><ul>
+<li><a href="https://newsletter.semianalysis.com/p/co-packaged-optics-cpo-book-scaling">SemiAnalysis：Co-Packaged Optics（ELS、GC/EC 比較、TSMC COUPE）</a></li>
+<li><a href="https://www.simpletechtrend.com/en/post/ecoc-2026-corning-cpo-fiber-tray-fit-budget-fau-en">SimpleTechTrend：ECOC 2026 Corning 102.4T CPO 光纖配置（1,152 芯、損耗預算、可拆式 FAU）</a></li>
+<li><a href="https://www.sohu.com/a/1073134977_122014422">搜狐：CPO 時代 FAU 價值量（引述招商證券報告、Frost &amp; Sullivan 市場測算）</a></li>
+<li><a href="https://finance.jrj.com.cn/2026/09/07142658371831.shtml">金融界：招商證券 CPO/NPO 產業化推進 FAU 價值量膨脹</a></li>
+<li><a href="https://www.bnext.com.tw/article/91621/cpo-fa-fau-fiber-array-largan">數位時代：FA 與 FAU 差異（V 型槽、90° 微稜鏡、微透鏡）與大立光、玉晶光、先進光布局</a></li>
+<li><a href="https://technews.tw/2026/06/17/largan-2026-06-17-cpo/">科技新報：大立光四層堆疊 FA、整合稜鏡的 PMLA（雙排 80 通道）</a></li>
+<li><a href="https://www.moneyweekly.com.tw/ArticleData/Info/Article/255230">理財周刊：台廠 FAU 與零件布局（上詮、大立光、合聖、先進光、玉晶光、采鈺）</a></li>
+<li><a href="https://wukong123.substack.com/p/coherent-expert-interview-npo-cpo">Coherent 專家訪談：NPO、CPO、EML</a></li>
+</ul>
+<h4>PIC、EIC 與封裝</h4><ul>
+<li><a href="https://www.fibermall.com/blog/ai-cpo-battle-nvidia-vs-broadcom.htm">FiberMall：NVIDIA vs Broadcom CPO 技術路線（MRM、MZM）</a></li>
+<li><a href="https://www.bnext.com.tw/article/92748/spil-siliconware-ase-nvidia-cpo-optical-engine">數位時代：矽品與 NVIDIA CPO 光引擎（產能擴充）</a></li>
+<li><a href="https://news.cnyes.com/news/id/6597535">鉅亨網：CPO 光電測試</a></li>
+<li><a href="https://www.sinotrade.com.tw/richclub/hotstock/CPO%E6%B8%AC%E8%A9%A6%E5%95%86%E6%A9%9F%E5%85%A8%E8%A7%A3%E6%9E%90-%E5%8F%B0%E7%A9%8D%E9%9B%BBCOUPE%E9%87%8F%E7%94%A2%E5%BE%8C-%E8%87%B4%E8%8C%82-%E6%97%BA%E7%9F%BD-%E9%B4%BB%E5%8B%81%E6%90%B6%E9%80%B2Insertion-1%E5%88%B04-%E7%94%A2%E6%A5%AD%E7%86%B1%E8%A9%B1-6ae2f1b545c51500c7dda913">永豐金證券 豐雲學堂：CPO 測試商機（TSMC COUPE 量產後的測試流程）</a></li>
+<li><a href="https://www.hpcwire.com/2026/03/02/nvidia-invests-4b-in-two-silicon-photonics-companies/">HPCwire：NVIDIA 投資兩家矽光子公司</a></li>
+</ul>
+</div></details>
+</section>
+</main>
+<footer><div class="wrap small mute">© 2026 lllllin12，保留所有權利，引用請註明出處。</div></footer>
+
+<script>
+{
+const order=['auto','light','dark'],label={auto:'◐ 跟隨系統',light:'淺色',dark:'深色'};
+const R=document.documentElement,btn=document.querySelector('.theme');let mem=R.dataset.jlTheme||'auto';
+const apply=t=>{R.dataset.jlTheme=t;R.style.colorScheme=t==='auto'?'':t;btn.textContent=label[t]};
+btn.onclick=()=>{mem=order[(order.indexOf(mem)+1)%3];try{localStorage.setItem('jl-theme',mem)}catch(e){}apply(mem)};apply(mem);
+
+const E='e',N='n',ST={mp:['量產','s-mp'],sp:['送樣','s-sp'],rd:['研發','s-rd']};
+const M=[
+{id:'sn5600',name:'NVIDIA SN5600',tag:'可插拔對照',kind:'plug',asic:1,oe:0,els:0,ports:'64 × OSFP 800G',
+ spec:[['交換晶片','Spectrum-4 ×1'],['交換容量','51.2 Tb/s'],['前面板埠','64 × OSFP 800G'],['光源','每個光模組內建雷射'],['光引擎 OE','無，光電轉換在 64 個光模組內'],['ELS','無'],['PM 光纖','無'],['FAU','各光模組內部'],['耦合方式','光模組內部'],['調變器','依光模組（EML 或矽光 MZM）'],['每埠光纖','依光模組，例：800G DR8 為 16 芯'],['每埠功耗','800G 光模組約 15W'],['散熱','氣冷'],['機箱高度','2U'],['狀態',['mp','']]]},
+{id:'th5',name:'Broadcom TH5-Bailly',tag:'51.2T CPO',kind:'bc',asic:1,oe:8,els:16,elsName:'RLM',conn:'128 組 duplex LC',pmN:'暫無資料',smN:'256',
+ spec:[['交換晶片','Tomahawk 5 ×1'],['交換容量','51.2 Tb/s'],['前面板埠','128 × 400G FR4（128 組 duplex LC）'],['光引擎 OE','8 × 6.4T'],['ELS','16 個可插拔雷射模組（Broadcom 稱 RLM）'],['雷射數','暫無資料',N],['PM 光纖','暫無資料',N],['SM 光纖','256 芯',E],['FAU','OE 端 8 個；光源端暫無資料',E],['耦合方式','EC'],['調變器','MZM',E],['每埠光纖','4 個波長合在 1 芯，每埠 2 芯（1 發 1 收）'],['每埠功耗','約 5.5W／800G（同級可插拔約 15W）'],['散熱','暫無資料',N],['機箱高度','4RU'],['狀態',['mp','2025/5 宣布量產，小量']]]},
+{id:'th6',name:'Broadcom TH6-Davisson',tag:'102.4T CPO',kind:'th6',asic:1,oe:16,els:null,conn:'暫無資料',pmN:'暫無資料',smN:'暫無資料',
+ spec:[['交換晶片','Tomahawk 6 ×1'],['交換容量','102.4 Tb/s'],['前面板埠','暫無資料',N],['光引擎 OE','16 × 6.4T，每通道 200G'],['ELS','暫無資料',N],['雷射數','暫無資料',N],['PM 光纖','暫無資料',N],['SM 光纖','暫無資料',N],['FAU','OE 端 16 個；光源端暫無資料',E],['耦合方式','暫無資料',N],['調變器','暫無資料',N],['封裝','TSMC COUPE，經 CoWoS 中介層與 ASIC 整合'],['每埠功耗','暫無資料',N],['散熱','暫無資料',N],['狀態',['sp','2025/10 送樣']]]},
+{id:'q3450',name:'NVIDIA Quantum-X Photonics Q3450',tag:'115.2T CPO',kind:'nv',asic:4,oe:72,els:18,conn:'144 × 800G 光纖接頭',pmN:'144',smN:'1,152',
+ spec:[['交換晶片','InfiniBand 交換晶片 ×4（每顆 28.8T）'],['交換容量','115.2 Tb/s'],['前面板埠','144 × 800G'],['光引擎 OE','72 × 1.6T（每顆晶片 18 顆）',E],['ELS','18 個'],['雷射數','144 顆（每個 ELS 8 顆 200mW CW-DFB）'],['PM 光纖','144 根',E],['SM 光纖','1,152 芯',E],['FAU','90 個（OE 端 72＋光源端 18）',E],['耦合方式','GC',E],['調變器','MRM'],['每埠光纖','800G＝4×200G，每埠 8 芯（4 發 4 收）',E],['每埠功耗','約 9W（同級可插拔約 30W）'],['散熱','液冷'],['狀態',['mp','']]]},
+{id:'sn6810',name:'NVIDIA SN6810',tag:'102.4T CPO',kind:'nv',asic:1,oe:32,els:16,conn:'128 × 800G 光纖接頭',pmN:'128',smN:'1,024',
+ spec:[['交換晶片','Spectrum-6 ×1'],['交換容量','102.4 Tb/s'],['前面板埠','128 × 800G'],['光引擎 OE','32 × 3.2T'],['ELS','16 個'],['雷射數','128 顆（每個 ELS 8 顆）'],['PM 光纖','128 根'],['SM 光纖','1,024 芯'],['FAU','48 個（OE 端 32＋光源端 16）',E],['耦合方式','GC',E],['調變器','MRM'],['每埠光纖','800G＝4×200G，每埠 8 芯（4 發 4 收）',E],['每埠功耗','約 9W（同級可插拔約 30W）'],['散熱','液冷'],['狀態',['mp','2026/8 宣布全面量產']]]},
+{id:'sn6800',name:'NVIDIA SN6800',tag:'409.6T CPO',kind:'nv',asic:4,oe:128,els:64,conn:'512 × 800G 光纖接頭',pmN:'512',smN:'4,096',
+ spec:[['交換晶片','Spectrum-6 ×4'],['交換容量','409.6 Tb/s'],['前面板埠','512 × 800G'],['光引擎 OE','128 × 3.2T（每顆晶片 32 顆）',E],['ELS','64 個'],['雷射數','512 顆',E],['PM 光纖','512 根',E],['SM 光纖','4,096 芯',E],['FAU','192 個（OE 端 128＋光源端 64）',E],['耦合方式','GC',E],['調變器','MRM'],['每埠光纖','800G＝4×200G，每埠 8 芯（4 發 4 收）',E],['每埠功耗','約 9W（同級可插拔約 30W）'],['散熱','液冷'],['狀態','暫無資料',N]]}
+];
+
+const sel=document.getElementById('sel'),spec=document.getElementById('spec'),top=document.getElementById('top'),cap=document.getElementById('topcap');
+sel.innerHTML=M.map(m=>`<button type="button" data-id="${m.id}" aria-pressed="false">${m.name}<small>${m.tag}</small></button>`).join('');
+
+const val=r=>{const [k,v,f]=r;
+ if(Array.isArray(v)){const s=ST[v[0]];return `<span class="st ${s[1]}">${s[0]}</span>${v[1]?` <span class="mute small">${v[1]}</span>`:''}`}
+ if(f===N)return '<span class="na">暫無資料</span>';
+ return v+(f===E?'<span class="tag t-e">推算</span>':'')};
+
+const sq=(x,y,s,c)=>`<rect class="${c}" x="${x}" y="${y}" width="${s}" height="${s}" rx="1.5"/>`;
+// OEs around an ASIC; ellipsis when total>32
+function ring(cx,cy,a,n,ell,s){
+ const per=n/4,gap=4,d=8;let o='';
+ const sideItems=k=>ell&&k>4?['o','o','d','o','o']:Array(Math.round(k)).fill('o');
+ const sides=[Math.ceil(per),Math.floor(per),Math.ceil(per),Math.floor(per)];
+ sides.forEach((k,i)=>{const it=sideItems(k),L=it.length*s+(it.length-1)*gap;
+  it.forEach((t,j)=>{const off=-L/2+j*(s+gap);let x,y;
+   if(i===0){x=cx+off;y=cy-a/2-d-s}else if(i===2){x=cx+off;y=cy+a/2+d}
+   else if(i===1){x=cx+a/2+d;y=cy+off}else{x=cx-a/2-d-s;y=cy+off}
+   o+=t==='o'?sq(x,y,s,'oe'):`<text x="${x+s/2}" y="${y+s/2+4}" text-anchor="middle" font-size="13" class="m">⋯</text>`;});});
+ return o}
+function slots(x0,x1,y,n,h,cls){let o='';const ell=n>24,items=ell?[...Array(8).fill('o'),'d',...Array(8).fill('o')]:Array(n).fill('o');
+ const g=4,w=Math.min(26,(x1-x0-g*(items.length-1))/items.length),L=items.length*w+(items.length-1)*g;let x=x0+(x1-x0-L)/2;
+ items.forEach(t=>{o+=t==='o'?`<rect class="${cls}" x="${x}" y="${y}" width="${w}" height="${h}" rx="1.5"/>`:`<text x="${x+w/2}" y="${y+h/2+5}" text-anchor="middle" font-size="14" class="m">⋯</text>`;x+=w+g});return o}
+
+function drawTop(m){
+ const four=(cx,cls)=>{let o='';[-110,-62,22,70].forEach(dx=>o+=`<rect class="${cls}" x="${cx+dx}" y="332" width="40" height="34" rx="2"/>`);return o+`<text x="${cx}" y="355" text-anchor="middle" font-size="13" class="m">⋯</text>`};
+ let o=`<rect class="bd" x="10" y="10" width="580" height="380" rx="3"/><line class="ln" x1="10" y1="322" x2="590" y2="322"/><text x="572" y="382" text-anchor="end" font-size="13" class="m">前面板</text>`;
+ if(m.kind==='plug'){
+  o+=`<rect class="as" x="245" y="65" width="110" height="110" rx="2"/><text x="300" y="126" text-anchor="middle" font-size="13">ASIC</text>`;
+  const MX=[120,170,430,480];MX.forEach((x,i)=>{const sx=270+i*20,yy=240+(i<2?i*14:(3-i)*14);o+=`<polyline class="el" points="${sx},175 ${sx},${yy} ${x},${yy} ${x},332"/>`;o+=`<rect class="ls" x="${x-20}" y="332" width="40" height="34" rx="2"/>`});
+  o+=`<text x="300" y="355" text-anchor="middle" font-size="13" class="m">⋯</text>`;
+  o+=`<text x="346" y="210" font-size="13" class="t3">PCB 走線（電訊號）</text>`;
+  o+=`<text x="30" y="382" font-size="13" class="th">OSFP 光模組 ×64（每個內含雷射）</text>`;
+  cap.textContent='沒有 OE，也沒有 ELS。電訊號沿 PCB 走到前面板，在每個光模組內轉成光。';
+ }else{
+  const ell=m.oe>32,cs=m.asic===1?[[300,150]]:[[170,85],[420,85],[170,225],[420,225]];
+  const a=m.asic===1?150:84,s=m.asic===1?14:12,per=m.oe/m.asic;
+  cs.forEach(([x,y])=>{o+=`<rect class="as" x="${x-a/2}" y="${y-a/2}" width="${a}" height="${a}" rx="2"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="13">ASIC</text>`+ring(x,y,a,per,ell,s);
+   if(m.asic>1)o+=`<text x="${x+a/2+30}" y="${y-a/2-4}" font-size="13" class="ta">OE ×${per}</text>`});
+  if(m.asic===1)o+=`<text x="${300+a/2+30}" y="${150-a/2-20}" font-size="13" class="ta">OE ×${m.oe}</text>`;
+  const [tx,ty]=m.asic===1?cs[0]:cs[2],kk=Math.ceil(per/4),nn=ell&&kk>4?5:kk,LL=nn*s+(nn-1)*4;
+  const ox=tx-LL/2+(s+4),oy=ty+a/2+8,ob=oy+s,oc=ox+s/2,d1=m.asic===1?20:12,d2=m.asic===1?40:24;
+  o+=`<rect x="${ox}" y="${oy}" width="${s}" height="${s}" rx="1.5" fill="var(--acc)"/>`;
+  const px=[230,182,98,50].find(x=>x<oc-24);
+  o+=`<polyline class="pm" points="${px},332 ${px},${ob+d1} ${oc-3},${ob+d1} ${oc-3},${ob}"/>`;
+  o+=`<polyline class="sm" points="${oc+3},${ob} ${oc+3},${ob+d2} 440,${ob+d2} 440,332"/>`;
+  const pmQ=m.pmN==='暫無資料'?'數量暫無資料':'×'+m.pmN,smQ=m.smN==='暫無資料'?'數量暫無資料':'×'+m.smN;
+  const pl=m.asic===1?{x:px-8,y:ob+d1+16,a:'end'}:{x:px-8,y:ob+d1-2,a:'end'};
+  o+=`<text x="${pl.x}" y="${pl.y}" font-size="12" class="th" text-anchor="${pl.a}">PM 光纖</text><text x="${pl.x}" y="${pl.y+16}" font-size="12" class="th" text-anchor="${pl.a}">${pmQ}</text>`;
+  const sy=m.asic===1?ob+d2-12:ob+d2-10;
+  o+=`<text x="448" y="${sy}" font-size="12" class="ta">SM 光纖</text><text x="448" y="${sy+16}" font-size="12" class="ta">${smQ}</text>`;
+  if(m.els===null)o+=`<rect class="bx" x="30" y="332" width="220" height="34" rx="2" stroke-dasharray="4 3"/><text x="140" y="355" text-anchor="middle" font-size="13" class="m">光源配置暫無資料</text>`;
+  else o+=four(140,'ls')+`<text x="30" y="382" font-size="13" class="th">${m.elsName||'ELS'} ×${m.els}</text>`;
+  o+=`<rect class="bx" x="350" y="332" width="180" height="34" rx="2"/><text x="440" y="355" text-anchor="middle" font-size="13">${m.conn==='暫無資料'?'光纖接頭（數量暫無資料）':m.conn}</text>`;
+  cap.textContent=(ell?`OE 共 ${m.oe} 顆，每顆晶片周圍 ${per} 顆，中間以 ⋯ 省略。`:`OE 共 ${m.oe} 顆。`)+'兩條線各代表一束光纖，以其中一顆 OE（實心）示意連接方式，其餘 OE 接法相同。';
+ }
+ top.innerHTML=o;top.setAttribute('aria-label',m.name+' 俯視示意圖');
+}
+
+
+function show(id){const m=M.find(x=>x.id===id)||M[4];
+ sel.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===m.id));
+ spec.innerHTML='<tbody>'+m.spec.map(r=>`<tr><td>${r[0]}</td><td>${val(r)}</td></tr>`).join('')+'</tbody>';
+ drawTop(m);try{localStorage.setItem('cpo-model',m.id)}catch(e){}}
+sel.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.id)});
+let start='sn6810';try{start=localStorage.getItem('cpo-model')||start}catch(e){}
+show(start);
+const sc=top.parentElement;sc.scrollLeft=(sc.scrollWidth-sc.clientWidth)/2;
+
+
+// ---------- signal path (section 2) ----------
+const side=document.getElementById('side'),sidecap=document.getElementById('sidecap'),path=document.getElementById('path'),psel=document.getElementById('psel');
+const bd=(x,y,n,c)=>`<circle cx="${x}" cy="${y}" r="9" class="${c||'bn'}"/><text x="${x}" y="${y+4}" text-anchor="middle" class="bt">${n}</text>`;
+const lab=(x,y,t,c,anc,fs)=>`<text x="${x}" y="${y}" font-size="${fs||13}" text-anchor="${anc||'middle'}" class="${c||''}">${t}</text>`;
+const RR=(x,y,w,h,c)=>`<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="2"/>`;
+const base=()=>RR(20,250,800,18,'bd')+lab(40,288,'主機板 PCB','m','start')+`<line x1="800" y1="30" x2="800" y2="300" stroke="var(--mute)" stroke-width="2"/>`+lab(800,320,'前面板','m')+lab(30,316,'機箱內部','m','start')+lab(890,24,'機箱外','m','end');
+const G=(k,inner)=>`<g data-p="${k}">${inner}</g>`;
+const defs=`<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--mute)"/></marker></defs>`;
+function modDraw(lpo){let o=defs+base();
+ o+=G('asic',RR(60,232,170,18,'bx')+RR(85,178,120,54,'as')+lab(145,210,'ASIC'));
+ o+=G('trace',`<polyline class="el" points="205,241 560,241"/>`+lab(380,232,'PCB 長走線（15–25 公分）','t3'));
+ o+=`<rect x="550" y="150" width="300" height="100" rx="2" fill="none" stroke="var(--line)" stroke-width="2"/>`+lab(556,118,'OSFP 籠子＋光模組','m','start');
+ o+=G('gold',RR(560,222,20,24,'w3')+lab(570,288,'金手指','m','middle',12));
+ o+=G('dsp',lpo?RR(592,180,54,42,'gone')+lab(619,206,'DSP','m'):RR(592,180,54,42,'w3')+lab(619,206,'DSP'));
+ o+=G('drv',RR(656,170,48,26,'w3'+(lpo?' chg':''))+lab(680,188,'驅動'))+G('tia',RR(656,204,48,26,'w3'+(lpo?' chg':''))+lab(680,222,'TIA'));
+ o+=G('las',RR(714,170,60,26,'ls')+lab(744,188,'雷射'))+G('pd',RR(714,204,60,26,'oe')+lab(744,222,'光偵測'));
+ o+=G('mpo',RR(806,176,40,48,'bx')+lab(826,204,'MPO'))+G('fib',`<polyline class="sm" points="846,200 895,200"/>`);
+ o+=`<g class="zt" data-zoom="1"><rect x="544" y="144" width="312" height="112" rx="3" fill="transparent" stroke="var(--acc)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="700" y="136" font-size="12" text-anchor="middle" class="ta">點擊放大：光模組內部</text></g>`;
+ return o}
+function npoDraw(){let o=defs+base();
+ o+=G('asic',RR(60,232,170,18,'bx')+RR(85,178,120,54,'as')+lab(145,210,'ASIC'));
+ o+=G('trace',`<polyline class="el" points="190,250 190,245 313,245 313,236"/><polyline class="el" points="330,236 330,222"/>`+lab(215,288,'短走線（數公分）','t3','middle',12));
+ o+=G('conn',RR(296,236,34,14,'bx nw')+lab(313,288,'電連接器','m','middle',12));
+ o+=RR(290,222,230,14,'bd')+lab(530,233,'OE 小板','m','start',12);
+ o+=G('eic',RR(305,196,60,26,'w3')+lab(335,214,'EIC'))+G('pic',RR(375,204,110,18,'oe')+lab(430,218,'PIC'));
+ o+=G('ils',RR(395,174,60,24,'gone')+lab(425,191,'ILS','m')+lab(425,166,'（依方案而定）','m','middle',12));
+ o+=G('fau',RR(487,198,30,22,'ls')+lab(502,190,'FAU','','middle',12));
+ o+=G('sm',`<polyline class="sm" points="517,206 545,206 545,100 806,100"/>`+lab(720,92,'SM 光纖（帶資料）','ta'));
+ o+=G('els',`<rect x="760" y="184" width="100" height="36" rx="2" fill="var(--card)"/>`+RR(760,184,100,36,'gone')+lab(810,207,'ELS','m')+`<rect x="762" y="228" width="96" height="17" fill="var(--card)"/>`+lab(810,240,'（依方案而定）','m','middle',12));
+ o+=G('pm',`<polyline class="pm" points="760,202 600,202 600,214 517,214" stroke-opacity=".6"/>`);
+ o+=G('mpo',RR(806,84,44,34,'bx')+lab(828,106,'MPO')+`<polyline class="sm" points="850,100 895,100"/>`);
+ o+=`<g class="zt" data-zoom="1"><rect x="282" y="146" width="248" height="96" rx="3" fill="transparent" stroke="var(--acc)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="406" y="138" font-size="12" text-anchor="middle" class="ta">點擊放大：光引擎內部</text></g>`;
+ return o}
+function cpoDraw(){let o=defs+base();
+ o+=RR(50,226,440,24,'bd')+lab(70,244,'封裝基板','m','start');
+ o+=G('asic',RR(150,160,130,66,'as')+lab(215,198,'ASIC'));
+ o+=G('trace',`<polyline class="el" points="262,226 262,238 340,238 340,202"/>`+lab(250,288,'基板走線（幾毫米），穿過 PIC 接到 EIC','t3','middle',12));
+ o+=G('pic',RR(310,204,150,22,'oe nw')+lab(385,220,'PIC'))+G('eic',RR(320,174,90,28,'w3 nw')+lab(365,193,'EIC'));
+ o+=G('fau',RR(462,196,40,34,'ls nw')+lab(482,188,'FAU','','middle',12));
+ o+=G('sm',`<polyline class="sm" points="502,208 545,208 545,100 806,100"/>`+lab(720,92,'SM 光纖（帶資料）','ta'));
+ o+=G('pm',`<polyline class="pm" points="502,222 600,222 600,200 760,200"/>`+lab(700,192,'PM 光纖（連續光）','th'));
+ o+=G('els',RR(760,184,100,36,'ls nw')+lab(810,207,'ELS'));
+ o+=G('mpo',RR(806,84,44,34,'bx')+lab(828,106,'MPO')+`<polyline class="sm" points="850,100 895,100"/>`);
+ o+=`<g class="zt" data-zoom="1"><rect x="300" y="160" width="212" height="76" rx="3" fill="transparent" stroke="var(--acc)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="406" y="152" font-size="12" text-anchor="middle" class="ta">點擊放大：光引擎內部</text></g>`;
+ return o}
+
+// ---------- zoom views ----------
+const AR=(x1,y1,x2,y2,col,dash,w)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${w||1.8}"${dash?' stroke-dasharray="5 4"':''} marker-end="url(#ah)"/>`;
+const PL=(pts,col,dash,w,arrow)=>`<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="${w||1.8}"${dash?' stroke-dasharray="5 4"':''}${arrow===false?'':' marker-end="url(#ah)"'}/>`;
+const BX=(x,y,w,h,c,t,sub)=>`<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="2"/>`+(sub?lab(x+w/2,y+h/2-2,t)+lab(x+w/2,y+h/2+14,sub,'m','middle',11):lab(x+w/2,y+h/2+5,t));
+const gcm=(x,y)=>{let o='';for(let i=0;i<4;i++)o+=`<rect x="${x+i*5}" y="${y-6}" width="2.5" height="12" fill="var(--ink)"/>`;return o};
+const EL='var(--c3)',LT='var(--acc)',CW='var(--hl)';
+function zoomOE(npo){let o=defs;
+ // columns
+ o+=`<rect x="20" y="40" width="130" height="290" rx="3" fill="var(--panel)" stroke="var(--line)"/>`+lab(85,348,'前面板','m');
+ o+=G('fau',`<rect x="176" y="40" width="46" height="290" rx="3" fill="var(--hls)" stroke="var(--hl)" stroke-width="1.5"/>`+lab(199,348,'FAU',''));
+ o+=G('pic',`<rect x="250" y="40" width="360" height="290" rx="3" fill="none" stroke="var(--acc)" stroke-width="1.5"/>`+lab(430,348,'PIC（矽光晶片）','ta'));
+ o+=G('eic',`<rect x="640" y="40" width="120" height="290" rx="3" fill="none" stroke="var(--c3)" stroke-width="1.5"/>`+lab(700,348,'EIC','t3'));
+ o+=G('asic',`<rect x="800" y="40" width="80" height="290" rx="3" class="as"/>`+lab(840,190,'ASIC'));
+ if(npo)o+=G('conn',RR(770,56,20,246,'bx nw')+lab(780,348,'電連接器','m','middle',11));
+ o+=lab(262,30,'發送：ASIC 的資料寫進光裡送出去（需要光源）','m','start',12)+lab(262,232,'接收：外面來的光直接變回電（不需要光源）','m','start',12);
+ o+=`<line x1="250" y1="222" x2="610" y2="222" stroke="var(--line)" stroke-dasharray="3 3"/>`;
+ // light source
+ o+=G('els',BX(32,52,106,40,npo?'gone':'ls','ELS 雷射','只發連續光')+(npo?lab(85,108,'（依方案而定）','m','middle',11):''));
+ o+=G('pm',PL('138,72 258,72',CW,true,1.8)+lab(198,64,'PM 光纖','th','middle',11));
+ o+=G('cw',gcm(262,72)+lab(270,92,'耦合','m','middle',11)+PL('284,72 330,72',CW,true)+`<circle cx="338" cy="72" r="8" fill="var(--card)" stroke="var(--hl)" stroke-width="1.5"/>`+lab(npo?330:338,98,'分光','m',npo?'end':'middle',11)+PL('346,72 418,72',CW,true)+PL('344,78 372,104',CW,true,1.2,false)+lab(378,118,'分給其他通道','m','start',11));
+ if(npo)o+=G('ils',BX(306,120,64,26,'gone','ILS')+PL('338,120 338,82',CW,true,1.2));
+ // modulator
+ o+=G('mod',BX(420,56,110,34,'bx','調變器','把資料寫進光')+PL('475,90 475,160 290,160',LT,false,2)+lab(420,152,'帶資料的光','ta','middle',11));
+ o+=G('smt',gcm(262,160)+PL('258,160 140,160',LT,false,2)+BX(32,142,106,36,'bx','光纖接頭')+lab(85,196,'← 送往對端機器','m','middle',11));
+ // electrical TX
+ o+=G('trace',AR(800,73,750,73,EL)+AR(798,284,748,284,EL,false).replace(/x1="798" y1="284" x2="748" y2="284"/,'x1="748" y1="284" x2="798" y2="284"')+(npo?'':lab(780,104,'基板','t3','middle',11)+lab(780,118,'走線','t3','middle',11)));
+ o+=G('drv',BX(652,56,96,34,'w3','驅動器','放大電訊號')+AR(652,73,532,73,EL)+lab(560,64,'電訊號','t3','middle',11));
+ // RX
+ o+=G('smr',BX(32,266,106,36,'bx','光纖接頭')+lab(85,320,'來自對端機器 →','m','middle',11)+PL('138,284 258,284',LT,false,2)+gcm(262,284));
+ o+=G('pd',PL('284,284 418,284',LT,false,2)+lab(350,276,'波導','m','middle',11)+BX(420,267,110,34,'oe','光偵測器','光 → 電'));
+ o+=G('tia',AR(530,284,650,284,EL,true)+lab(570,276,'微弱電流','t3','middle',11)+BX(652,267,96,34,'w3','TIA','放大'));
+ return o}
+function zoomMod(lpo){let o=defs;
+ o+=`<rect x="140" y="40" width="590" height="290" rx="3" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="6 4"/>`+lab(435,348,'光模組（OSFP），插在前面板','m');
+ o+=G('asic',`<rect x="800" y="40" width="80" height="290" rx="3" class="as"/>`+lab(840,190,'ASIC'));
+ o+=lab(160,30,'發送','m','start',12)+lab(160,232,'接收','m','start',12)+`<line x1="140" y1="222" x2="730" y2="222" stroke="var(--line)" stroke-dasharray="3 3"/>`;
+ o+=G('trace',lab(760,30,lpo?'主機板走線（無 DSP 補償）':'主機板走線 15–25 公分','t3','middle',11));
+ o+=G('gold',RR(700,56,20,246,'w3')+lab(710,48,'金手指','m','middle',11));
+ o+=G('dsp',lpo?BX(580,56,90,246,'gone','DSP','拿掉')+AR(700,73,552,73,EL)+AR(550,284,698,284,EL,true):BX(580,56,90,246,'w3','DSP','整理訊號')+AR(700,73,672,73,EL)+AR(580,73,552,73,EL)+AR(550,284,578,284,EL,true)+AR(670,284,698,284,EL,true));
+ o+=G('drv',BX(460,56,90,34,'w3'+(lpo?' chg':''),lpo?'線性驅動器':'驅動器'));
+ o+=G('trace',AR(800,73,722,73,EL)+AR(720,284,798,284,EL,true));
+ o+=G('las',BX(300,52,130,42,'ls','雷射＋調變器','雷射在模組內，電轉光')+AR(460,73,432,73,EL));
+ o+=G('fibt',PL('300,73 200,73',LT,false,2)+gcm(196,73)+BX(20,55,110,36,'bx','MPO 接頭')+PL('190,73 132,73',LT,false,2)+lab(75,110,'← 送往對端機器','m','middle',11));
+ o+=G('fibr',BX(20,266,110,36,'bx','MPO 接頭')+lab(75,320,'來自對端機器 →','m','middle',11)+PL('130,284 190,284',LT,false,2)+gcm(196,284)+PL('218,284 298,284',LT,false,2));
+ o+=lab(206,100,'耦合','m','middle',11)+lab(206,310,'耦合','m','middle',11);
+ o+=G('pd',BX(300,267,130,34,'oe','光偵測器','光 → 電'));
+ o+=G('tia',AR(430,284,458,284,EL,true)+BX(460,267,90,34,'w3'+(lpo?' chg':''),lpo?'線性 TIA':'TIA'));
+ return o}
+const P=[
+{id:'plug',name:'可插拔',sub:'含 DSP',draw:()=>modDraw(false),zoom:()=>zoomMod(false),zl:'光模組內部',zcap:'光模組內部：發送經過 DSP、驅動器，由模組內的雷射與調變器轉成光；接收由光偵測器轉回電，再經 TIA 與 DSP 回到 ASIC。示意圖，非等比例。',cap:'電訊號從 ASIC 沿主機板走到前面板，在光模組裡由 DSP 整理後轉成光。雷射在每個光模組內。示意圖，非等比例。',
+ rows:[['發送',[['','ASIC','SerDes 送出電訊號','','','asic'],['','PCB 長走線','15–25 公分，訊號衰減大','','','trace'],['','金手指','光模組的電接點','','','gold'],['','DSP','補償走線造成的失真','','','dsp'],['','驅動器','放大電訊號','','','drv'],['','雷射＋調變器','電轉光','','','las'],['','MPO 接頭','光纖出光模組','','','mpo fib fibt']]],
+       ['接收',[['','MPO 接頭','','','','mpo fib fibr'],['','光偵測器','光轉電','','','pd'],['','TIA','放大微弱電流','','','tia'],['','DSP','','','','dsp'],['','金手指','','','','gold'],['','PCB 長走線','','','','trace'],['','ASIC','','','','asic']]],
+       ['光源',[['','雷射','在光模組內，跟著模組一起更換','','','las']]]]},
+{id:'lpo',name:'LPO',sub:'拿掉 DSP',draw:()=>modDraw(true),zoom:()=>zoomMod(true),zl:'光模組內部',zcap:'LPO 光模組內部：DSP 拿掉，驅動器和 TIA 改為線性，只放大不整理訊號。示意圖，非等比例。',cap:'外觀和可插拔一樣，但光模組裡沒有 DSP，改由 ASIC 的 SerDes 直接驅動，走線品質要求更高。示意圖，非等比例。',
+ rows:[['發送',[['','ASIC','SerDes 直接驅動','','','asic'],['','PCB 長走線','沒有 DSP 補償，要求更高','','chg','trace'],['','金手指','','','','gold'],['','DSP','拿掉','','gone','dsp'],['','線性驅動器','只放大、不整理訊號','','chg','drv'],['','雷射＋調變器','電轉光','','','las'],['','MPO 接頭','','','','mpo fib fibt']]],
+       ['接收',[['','MPO 接頭','','','','mpo fib fibr'],['','光偵測器','光轉電','','','pd'],['','線性 TIA','','','chg','tia'],['','金手指','','','','gold'],['','PCB 長走線','','','','trace'],['','ASIC','','','','asic']]],
+       ['光源',[['','雷射','仍在光模組內','','','las']]]]},
+{id:'npo',name:'NPO',sub:'光引擎在 ASIC 旁',draw:npoDraw,zoom:()=>zoomOE(true),zl:'光引擎內部',zcap:'NPO 光引擎內部：光源可能是前面板的 ELS，也可能是光引擎上的 ILS，依方案而定。連續光只用在發送方向，接收方向的光本身帶資料，光偵測器直接轉成電。PIC＋EIC＋FAU＝一顆光引擎。示意圖，非等比例。',cap:'光引擎做成獨立小板，插在 ASIC 旁的電連接器上，可以單獨更換。電走線縮短到數公分，光纖從光引擎拉到前面板。點擊虛線框可放大看光引擎內部。示意圖，非等比例。',
+ rows:[['發送',[['','ASIC','SerDes 送出','','','asic'],['','短走線','數公分','','chg','trace'],['','電連接器','光引擎可抽換','','nw','conn'],['','EIC 驅動器','放大電訊號','','','eic drv'],['','PIC 調變器','電轉光','','','pic mod'],['','FAU','耦合到光纖','','nw','fau'],['','SM 光纖','機箱內拉到前面板','','nw','sm smt'],['','MPO 接頭','','','','mpo smt']]],
+       ['接收',[['','MPO 接頭','','','','mpo smr'],['','SM 光纖','','','','sm smr'],['','FAU','','','','fau'],['','PIC 光偵測器','光轉電','','','pic pd'],['','EIC TIA','放大','','','eic tia'],['','電連接器','','','','conn'],['','短走線','','','','trace'],['','ASIC','','','','asic']]],
+       ['光源',[['','ILS','雷射在光引擎上（依方案而定）','dim','','ils cw mod'],['','ELS＋PM 光纖','雷射在前面板（依方案而定）','dim','','els pm fau cw mod']]]]},
+{id:'cpo',name:'CPO',sub:'光引擎與 ASIC 共同封裝',draw:cpoDraw,zoom:()=>zoomOE(false),zl:'光引擎內部',zcap:'CPO 光引擎內部：ELS 的連續光經 PM 光纖進入 PIC，分光後送到各通道的調變器寫入資料。連續光只用在發送方向，接收方向的光本身帶資料，光偵測器直接轉成電。PIC＋EIC＋FAU＝一顆光引擎，貼在 ASIC 旁。示意圖，非等比例。',cap:'光引擎和 ASIC 封在同一片基板上，電訊號只走幾毫米。雷射移到前面板的 ELS，用 PM 光纖把連續光送進光引擎。點擊虛線框可放大看光引擎內部。示意圖，非等比例。',
+ rows:[['發送',[['','ASIC','SerDes 送出','','','asic'],['','基板走線','只有幾毫米','','chg','trace'],['','EIC 驅動器','疊在 PIC 上','','nw','eic drv'],['','PIC 調變器','電轉光','','nw','pic mod'],['','FAU','耦合到光纖','','nw','fau'],['','SM 光纖','機箱內拉到前面板','','nw','sm smt'],['','MPO 接頭','','','','mpo smt']]],
+       ['接收',[['','MPO 接頭','','','','mpo smr'],['','SM 光纖','','','','sm smr'],['','FAU','','','','fau'],['','PIC 光偵測器','光轉電','','','pic pd'],['','EIC TIA','放大','','','eic tia'],['','基板走線','','','','trace'],['','ASIC','','','','asic']]],
+       ['光源',[['','ELS','前面板，可插拔','','nw','els'],['','PM 光纖','保持偏振','','nw','pm'],['','FAU','光源端','','','fau'],['','PIC 調變器','連續光進入調變器','','','pic cw mod']]]]}
+];
+const TG={nw:'新增',chg:'改變',gone:'消失'};
+psel.innerHTML=P.map(p=>`<button type="button" data-id="${p.id}" aria-pressed="false">${p.name}<small>${p.sub}</small></button>`).join('');
+let curP=null,view='sys';
+const vsw=document.getElementById('vsw');
+function drawView(){const p=curP,z=view==='zoom';side.innerHTML=z?p.zoom()+`<g class="bk" data-back="1" role="button" tabindex="0" aria-label="回到整機側視"><rect x="16" y="10" width="96" height="28" fill="transparent"/><text x="20" y="30" font-size="13" class="ta">← 整機側視</text></g>`:p.draw();side.setAttribute('aria-label',p.name+(z?' '+p.zl+'解析圖':' 光訊號路徑側視圖'));sidecap.textContent=z?p.zcap:p.cap;
+ vsw.querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v===view);if(b.dataset.v==='zoom')b.textContent='放大：'+p.zl});}
+vsw.addEventListener('click',e=>{const b=e.target.closest('button');if(b){view=b.dataset.v;drawView()}});
+side.addEventListener('click',e=>{if(e.target.closest('[data-back]')){view='sys';drawView()}else if(e.target.closest('[data-zoom]')){view='zoom';drawView()}});
+side.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('[data-back]')){e.preventDefault();view='sys';drawView()}});
+function showP(id){const p=P.find(x=>x.id===id)||P[0];
+ psel.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===p.id));
+ curP=p;drawView();
+ const lightK=(p.rows.find(r=>r[0]==='光源')||[0,[]])[1].map(c=>c[5]).join(' '),txK=[...new Set(((p.rows.find(r=>r[0]==='發送')||[0,[]])[1].map(c=>c[5]).join(' ')+' '+lightK).split(' ').filter(Boolean))].join(' ');
+ path.innerHTML=p.rows.map(([t,cs])=>`<div class="row" data-k="${t==='接收'?cs.map(c=>c[5]).join(' '):txK}"><b>${t}</b><div class="steps">${cs.map((c,i)=>{const [n,nm,sb,cl,tg,k]=c;const dim=/dim/.test(cl||'');
+  return `<div class="st2">${i?'<span class="ar">→</span>':'<span></span>'}<div class="itm${tg?' '+tg:''}${dim?' gone':''}" data-k="${t==='光源'?'':k}" tabindex="0"><b>${nm}</b>${tg?`<em>${TG[tg]}</em>`:''}${sb?`<span>${sb}</span>`:''}</div></div>`}).join('')}</div></div>`).join('');
+ try{localStorage.setItem('cpo-path',p.id)}catch(e){}}
+psel.addEventListener('click',e=>{const b=e.target.closest('button');if(b)showP(b.dataset.id)});
+let ps='plug';try{ps=localStorage.getItem('cpo-path')||ps}catch(e){}
+showP(ps);
+const lit=k=>{const ks=k?k.split(' '):[];side.classList.toggle('hov',!!k);side.querySelectorAll('[data-p]').forEach(g=>g.classList.toggle('hi',ks.includes(g.dataset.p)));
+ path.querySelectorAll('.row').forEach(r=>r.classList.toggle('on',!!k&&r.dataset.k===k));path.querySelectorAll('.itm').forEach(it=>it.classList.toggle('on',!!k&&it.dataset.k===k))};
+path.addEventListener('mouseover',e=>{const it=e.target.closest('.itm'),r=e.target.closest('.row');lit(it&&it.dataset.k?it.dataset.k:r?r.dataset.k:'')});
+path.addEventListener('mouseleave',()=>lit(''));
+path.addEventListener('focusin',e=>{const it=e.target.closest('.itm');if(it)lit(it.dataset.k)});
+path.addEventListener('focusout',()=>lit(''));
+path.addEventListener('click',e=>{const it=e.target.closest('.itm'),r=e.target.closest('.row');lit(it&&it.dataset.k?it.dataset.k:r?r.dataset.k:'')});
+
+
+// FAU evolution
+const FV=[
+ {id:'f8',name:'8 芯',tag:'800G／1.6T 光模組',cap:'光模組內的 FAU：一排 8 芯單模光纖，端面研磨後直接對準晶片，不需要稜鏡。800G／1.6T 模組通常用兩組 8 芯。依實際產品結構改畫，非等比例。',
+  mk:[['仕佳光子','MT-FA（光模組用）','800G／1.6T 模組用已批量出貨','mp'],['太辰光','光模組與 CPO 用 FAU','開發已大致達成專案目標','rd']]},
+ {id:'f36',name:'36 芯',tag:'3.2T CPO 光引擎',cap:'CPO 用 Hybrid FAU：32 芯 SM＋4 芯 PM 混排，前端加稜鏡與 MLA，把光轉 90° 打進晶片表面的光柵。PM 光纖要轉到正確角度再固定。綠框為相對光模組新增的部分。依實際產品結構改畫，非等比例。',
+  mk:[['天孚通信','CPO 用 FAU（整件）','北美大客戶專案已定型、交付中','mp'],['加華微捷（光庫科技子公司）','高精度多通道 FAU（整件）','進入大客戶合格供應商名單，擴產中','sp'],['上詮','高密度 FAU，與奇景光電合作 WLO','1.6T、3.2T 推進到 6.4T','rd'],['Corning','FAU（整件）','NVIDIA 矽光 CPO 合作夥伴','暫無資料'],['SENKO','可拆式 MPC 連接器','NVIDIA 矽光 CPO 合作夥伴；Marvell 採用','暫無資料'],['玉晶光','稜鏡、微透鏡陣列、MT 插芯','部分送樣或小量出貨','sp'],['采鈺','晶圓級微透鏡','800G 量產，1.6T 進行中','sp']]},
+ {id:'f72',name:'48–72 芯',tag:'高芯數單排',cap:'結構與 36 芯相同，芯數增加到 48、72 芯，V 型槽間距精度從 0.5µm 收緊到 0.3µm。紫框為相對 36 芯改變的部分。SM／PM 配比暫無資料，圖示 72 芯。依實際產品結構改畫，非等比例。',
+  mk:[['波若威','CPO 用 FAU（整件）','支援 40–80 芯單模','暫無資料'],['大立光','FA；PMLA（整合稜鏡的微透鏡陣列，雙排 80 通道）','FA 通過一家客戶認證，產能目標 2027 Q2；精度 0.3µm 級','sp'],['炬光科技','晶圓級 V 型槽','48 與 96 通道累積間距誤差 <500nm','rd'],['先進光','V 型槽、MT 插芯；FAU','FAU 樣品送客戶，最快 2027 量產','sp']]},
+ {id:'f2d',name:'2D 多排',tag:'6.4T 以上',cap:'多層 FA 疊起來，每層的光在稜鏡斜面不同位置轉向，落在晶片上變成二維陣列，芯數可比單排多很多。未來多做成可拆式。紫框為相對單排改變的部分。圖示 4 層，實際層數與每層芯數依設計而定。依實際產品結構改畫，非等比例。',
+  mk:[['合聖','可拆式 2D FAU','首條產線 2026 Q4 試產','rd'],['大立光','四層堆疊 FA；多排 FA','多排 FA 已送樣，瞄準 2028 年新世代 CPO','sp'],['仕佳光子','2D FA（OCS 用）','小批量出貨','sp']]}];
+const fsel=document.getElementById('fsel'),fsvg=document.getElementById('fsvg'),fcap=document.getElementById('fcap'),fmk=document.getElementById('fmk');
+fsel.innerHTML=FV.map(v=>`<button type="button" data-id="${v.id}" aria-pressed="false">${v.name}<small>${v.tag}</small></button>`).join('');
+function fdraw(v){const T=(x,y,t,c,a,fs)=>`<text x="${x}" y="${y}" font-size="${fs||13}" text-anchor="${a||'start'}" class="${c||''}">${t}</text>`;
+ const ray=(pts)=>`<polyline points="${pts}" fill="none" stroke="var(--hl)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+ let o=T(16,18,'側視','m')+T(16,226,'端面','m'),S=T;const T2=(x,y,t,c,a)=>S(x,y,t,c,a,11);
+ const two=v.id==='f2d',mod=v.id==='f8',vg=v.id==='f72'?' chg':'';
+ o+='<g transform="translate(-40,4) scale(1.2)">';{const T=T2;
+ if(!two){
+  o+=`<rect x="50" y="56" width="150" height="8" fill="var(--accs)" stroke="var(--acc)" stroke-width="1.2"/>`+T(60,48,'光纖排線');
+  o+=`<rect class="bx" x="200" y="40" width="130" height="16" rx="1"/>`+T(265,34,'蓋板','m','middle');
+  o+=`<rect class="bd${vg}" x="200" y="56" width="130" height="34" rx="1"/>`+T(265,108,'V 型槽基板','','middle');
+  o+=`<line x1="200" y1="60" x2="330" y2="60" stroke="var(--acc)" stroke-width="2"/>`;
+ }else{
+  o+=`<rect x="50" y="38" width="150" height="50" fill="var(--accs)" stroke="var(--acc)" stroke-width="1.2"/>`+T(60,30,'光纖排線（多層）');
+  o+=`<rect class="bd chg" x="200" y="34" width="130" height="62" rx="1"/>`;
+  [42,56,70,84].forEach(y=>o+=`<line x1="200" y1="${y}" x2="330" y2="${y}" stroke="var(--acc)" stroke-width="2"/>`);
+  [49,63,77].forEach(y=>o+=`<line x1="200" y1="${y}" x2="330" y2="${y}" stroke="var(--line)" stroke-width="1"/>`);
+  o+=T(265,114,'多層 FA 堆疊','','middle');
+ }
+ if(mod){
+  o+=`<rect class="bd" x="344" y="40" width="160" height="50" rx="1"/>`+`<line x1="344" y1="60" x2="504" y2="60" stroke="var(--acc)" stroke-width="2"/>`+T(424,108,'晶片（邊緣耦合）','','middle');
+  o+=`<line class="ln" x1="337" y1="30" x2="337" y2="120" stroke-dasharray="3 3"/>`+T(337,140,'端面研磨，直接對準晶片側邊','m','middle');
+ }else{
+  const top=two?34:40,bot=two?96:86,w=bot-top,nw=v.id==='f36'?' nw':' pr';
+  o+=`<polygon class="bx${nw}" points="330,${top} ${330+w},${bot} 330,${bot}"/>`;
+  const ys=two?[42,56,70,84]:[60],mlay=bot+6;
+  ys.forEach(y=>{const hx=330+(y-top);o+=ray(`330,${y} ${hx},${y} ${hx},${mlay+18}`)});
+  ys.forEach(y=>{const hx=330+(y-top);o+=`<path class="bx${nw}" d="M${hx-6},${mlay+6} A6 6 0 0 1 ${hx+6},${mlay+6} Z"/>`});
+  o+=`<rect class="bx${nw}" x="324" y="${mlay+6}" width="${w+14}" height="4" rx="1"/>`;
+  const py=mlay+22;o+=`<rect class="bd" x="290" y="${py}" width="210" height="30" rx="1"/>`;
+  ys.forEach(y=>{const hx=330+(y-top);o+=`<g fill="var(--acc)">${[-6,-2,2].map(d=>`<rect x="${hx+d}" y="${py-3}" width="2.5" height="3"/>`).join('')}</g>`});
+  o+=T(495,py+19,'PIC（光柵耦合 GC）','m','end');
+  o+=T(two?408:392,60,'稜鏡：光轉 90° 向下')+T(two?408:392,mlay+12,'微透鏡陣列 MLA')+'';
+ }
+ }o+='</g>';
+ // end face
+ const n=v.id==='f8'?8:v.id==='f36'?36:v.id==='f72'?72:36,rows=two?4:1,pitch=v.id==='f8'?24:v.id==='f36'?15:v.id==='f72'?7.6:14,r=v.id==='f8'?7:v.id==='f72'?3:v.id==='f36'?5.5:4.5;
+ const W=(n-1)*pitch,x0=320-W/2,fh=rows===1?44:70,fy=236;
+ o+=`<rect class="bx${vg}${two?' chg':''}" x="${x0-20}" y="${fy}" width="${W+40}" height="${fh}" rx="2"/>`;
+ for(let rr=0;rr<rows;rr++)for(let i=0;i<n;i++){const x=x0+i*pitch,y=fy+(rows===1?22:12+rr*15.5),pm=v.id==='f36'&&(i<2||i>33);
+  o+=`<circle cx="${x}" cy="${y}" r="${r}" fill="${pm?'var(--hls)':'var(--accs)'}" stroke="${pm?'var(--hl)':'var(--acc)'}" stroke-width="1.2"/>`;
+  if(pm)o+=`<circle cx="${x}" cy="${y-9}" r="1.8" fill="var(--hl)"/><circle cx="${x}" cy="${y+9}" r="1.8" fill="var(--hl)"/>`}
+ const el=v.id==='f8'?'8 芯 SM':v.id==='f36'?'32 芯 SM ＋ 4 芯 PM（兩端，上下小點為應力棒）':v.id==='f72'?'圖示 72 芯':'圖示 4 層 × 36 芯';
+ o+=T(320,fy+fh+18,el,v.id==='f36'?'':'m','middle');
+ fsvg.innerHTML=o;fcap.textContent=v.cap;
+ fmk.innerHTML='<thead><tr><th>廠商</th><th>做哪一塊</th><th>進度</th></tr></thead><tbody>'+v.mk.map(m=>`<tr><td>${m[0]}</td><td>${m[1]}</td><td>${m[3]==='暫無資料'?'':`<span class="st ${ST[m[3]][1]}">${ST[m[3]][0]}</span> `}<span class="small">${m[2]}</span></td></tr>`).join('')+'</tbody>';
+ fsel.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===v.id));}
+fsel.addEventListener('click',e=>{const b=e.target.closest('button');if(b)fdraw(FV.find(v=>v.id===b.dataset.id))});
+fdraw(FV[1]);
+
+// yield
+document.getElementById('yield').innerHTML=[8,16,32,72,128].map(n=>{const p=Math.pow(.99,n)*100;
+ return `<div class="bar"><span>${n} 顆 OE</span><div><i style="width:${p.toFixed(1)}%"></i></div><em>${p.toFixed(0)}%</em></div>`}).join('');
+
+// summary
+const SUM=[
+['光源／ELS（含 PM 光纖）','雷射在每個光模組內','前面板 ELS，每個 8 顆 200mW CW 雷射，經 PM 光纖送光','暫無資料','雷射怕熱、易壞，要能在前面板更換；雷射數量減為約四分之一','高功率兼顧壽命；PM 光纖偏振對準','數量↓ 單價↑<br>新增零件（PM 光纖、ELS）',null],
+['耦合','模組內部，通道少','GC（NVIDIA，推算）／EC（Broadcom）','可拆式光纖連接','一台交換器上千芯要接到 ASIC 旁的晶片','光斑尺寸差近 20 倍；次微米對準；每點 1–2 dB 損耗','單價↑','rd'],
+['FAU','一排、單模 8–16 芯','Hybrid FAU 36 芯（32 SM＋4 PM）','48 → 72 芯，2D 多排','頻寬集中在 ASIC 周圍，需要高芯數','V 型槽精度 0.5→0.3µm；PM 旋轉對準','單價↑','rd'],
+['PIC 與調變器','EML 或 MZM，100G／通道','MRM（NVIDIA）／MZM（Broadcom），200G／通道','COUPE 第 3 代 6.4Tb/s','小面積、低電壓才能塞進 OE','MRM 溫度漂移需熱控；奈米級製程變異','單價↑','rd'],
+['EIC 與封裝','晶片平放電路板，打線','COUPE 第 2 代：EIC 以 SoIC 疊在 PIC 上','整合進 CoWoS（TH6-Davisson 已送樣）','縮短電路徑，降功耗、提頻寬密度','晶圓級光學測試、FAU 整合、組裝良率','單價↑','sp']];
+document.getElementById('sum').innerHTML=SUM.map(r=>`<tr>${r.slice(0,6).map((c,i)=>`<td>${c==='暫無資料'?'<span class="na">暫無資料</span>':c}</td>`).join('')}<td class="asp">${r[6]}</td><td>${r[7]?`<span class="st ${ST[r[7]][1]}">${ST[r[7]][0]}</span>`:'<span class="na">—</span>'}</td></tr>`).join('');
+
+// glossary
+const GL=[['CPO（Co-Packaged Optics）','共同封裝光學。把光引擎和交換晶片封在同一片基板上。'],['可插拔光模組（Pluggable）','插在交換器前面板的光模組，雷射、DSP、調變器都在模組內。'],['OE（Optical Engine）','光引擎，由 PIC、EIC、FAU 組成，負責電與光互轉。'],['PIC','光子積體電路，矽晶片上的波導、調變器、光偵測器。'],['EIC','電子積體電路，驅動調變器（Driver）與放大收到的訊號（TIA）。'],['ELS（External Laser Source）','外部光源模組，放在前面板、可插拔，內含 CW 雷射。'],['RLM（Remote Laser Module）','Broadcom 對外部光源模組的稱呼，功能同 ELS。'],['CW 雷射','連續發光、不帶資料的雷射，資料由調變器加上去。'],['EML','把雷射與調變器做在一起的元件，可插拔模組常用。'],['PM 光纖','保偏光纖，兩側應力棒讓光的偏振方向不變。'],['SM 光纖','單模光纖，傳送帶資料的光。'],['GC（Grating Coupler）','光柵耦合，光從晶片表面斜射進去。'],['EC（Edge Coupler）','邊緣耦合，光從晶片側邊對準波導端面。'],['FAU（Fiber Array Unit）','光纖陣列，用 V 型槽把多根光纖排好、對準晶片。'],['MLA／PMLA','微透鏡陣列；PMLA 是把轉光用的稜鏡和微透鏡做成一件，用在光柵耦合的 FAU。'],['MZM','馬赫-曾德調變器，兩條長臂，長度以毫米計。'],['MRM','微環調變器，直徑約十微米級，對溫度敏感。'],['Ge PD','鍺光偵測器，把光轉回電。'],['TIA','轉阻放大器，放大光偵測器送出的微弱電流。'],['SerDes','交換晶片上收發高速電訊號的電路。'],['DSP','數位訊號處理晶片，可插拔模組用來整理訊號。'],['PAM4','一次傳 4 種亮度等級（2 bit）的調變方式。'],['WDM','分波多工，多個波長共用一根光纖。'],['COUPE','TSMC 的光電整合封裝平台，把 EIC 疊在 PIC 上。'],['SoIC','TSMC 的晶片堆疊技術，以混合鍵合連接上下晶片。'],['CoWoS','TSMC 的 2.5D 先進封裝，晶片並排放在中介層上。'],['良率','合格品比例。多顆元件串在一起時，整體良率是各別良率相乘。']];
+document.getElementById('gl').innerHTML=GL.map(([t,d])=>`<div><dt>${t}</dt><dd>${d}</dd></div>`).join('');
+}
+</script>
+</body>
+</html>
